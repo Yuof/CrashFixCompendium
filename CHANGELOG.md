@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+- New fix: Sandbox Location (switch `SandboxLocation`, on by default). A crash at `SkyrimSE.exe+070A2EE` (1.6.1170)
+  when an NPC starts a random conversation, with `call [rax+0x28]` and RAX = 0. The NPC's sandbox ran around a
+  marker that a mod deleted. The game freed the NPC's sandbox area while keeping a pointer to it. The fix clears a
+  stale pointer before the random-scene check uses it, so the check falls back to its distance test.
+
 ## 1.8.0
 - New fix: Trap Body Entry (switch `TrapBodyEntry`, on by default). A crash at `SkyrimSE.exe+03FF101` (1.6.1170)
   in the trap update, with `movups xmm0, [rax+0x30]` and RAX = 0. A trap was disabled or moved by a script while it

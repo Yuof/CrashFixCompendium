@@ -47,5 +47,6 @@ The helpers they use:
 | [LateHookRaceProbe.cpp](LateHookRaceProbe.cpp) | StartupHook |
 | [fasttravel.py](fasttravel.py), [path_follower_force.cpp](path_follower_force.cpp) | PathFollowerRace |
 | [trapbody.py](trapbody.py), [trapbody_force.cdb](trapbody_force.cdb) | TrapBodyEntry |
+| [sandboxloc.py](sandboxloc.py), [zzTestSbF1.psc](zzTestSbF1.psc), [sandbox_hold.cpp](sandbox_hold.cpp) | SandboxLocation |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` file is a script for the Windows debugger (cdb / WinDbg) attached to the game.

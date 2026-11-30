@@ -23,6 +23,7 @@ DLL, each with its own on/off switch. VR is not supported.
 | `SkseStackLookup` | A save while a script holds a ModEvent, UICallback or SpawnerTask handle (`skse64_1_6_1170.dll+5D51F` in SKSE 2.2.8, `rax = 0x80000003`). SKSE's check of that script's stack reads two pointers laid out as in Skyrim LE: the read faults, or it returns an arbitrary value and the handle is dropped |
 | `PathFollowerRace` | A crash during fast travel or while far-away NPCs move (`SkyrimSE.exe+11BCBB0`). One thread clears an NPC's path while another thread moves the NPC along it, because the path follower's update reads the path without its lock |
 | `TrapBodyEntry` | A trap (falling rocks, a spike bed) disabled or moved by a script while it touches someone (`SkyrimSE.exe+03FF101`). The game keeps the trap's entry and reads the freed collision in the next trap update |
+| `SandboxLocation` | An NPC starts a random conversation after the marker it sandboxes around was deleted (`SkyrimSE.exe+070A2EE`). The game freed the NPC's sandbox area and kept a pointer to it |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
