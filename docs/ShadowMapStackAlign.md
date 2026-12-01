@@ -2,7 +2,7 @@
 
 The game closes with no crash log. Windows' event log says: faulting module EngineFixes.dll, exception 0xc0000005 (offset 0xF2084 in Engine Fixes 7.0.19). With Engine Fixes' debug symbols, the faulting instruction is `movdqa [rbp-39h], xmm0` inside tbbmalloc, under Engine Fixes' ShadowMap fix, on the main thread.
 
-You can only get this with SSE Engine Fixes 7.0.15 up to the 7.0.21 beta, or alandtse's fork 7.13.0, with `bBSLightingShaderPropertyShadowMap` on.
+You can only get this with SSE Engine Fixes 7.0.15 up to the 7.0.21 beta, or alandtse's fork before 7.16.2, with `bBSLightingShaderPropertyShadowMap` on.
 
 Neither the diagnosis nor the fix is mine. Both come from [issue #102](https://github.com/aers/EngineFixesSkyrim64/issues/102) on Engine Fixes' repository, whose author found the misaligned stack and wrote the corrected stub. This fix packages it so that it applies to the Engine Fixes you already have.
 
@@ -85,4 +85,4 @@ The issue's author published an interim build. It is someone else's DLL for one 
 
 Turning the ShadowMap fix and the render-pass cache off loses both features, and the issue says that turning off one without the other gives a different crash.
 
-Updating Engine Fixes doesn't help: the newer releases still have the stub. And a pull request would only repeat the code that already sits in the issue.
+Updating SSE Engine Fixes doesn't help: its releases up to the 7.0.21 beta still have the stub. alandtse's fork 7.16.2 removes the push ([pull request #118](https://github.com/alandtse/EngineFixesSkyrim64/pull/118)). With that build, the stub no longer matches, and this fix stays inactive.

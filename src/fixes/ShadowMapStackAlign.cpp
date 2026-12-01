@@ -6,7 +6,8 @@
 // issue #102.
 // Fix: find Engine Fixes' stub through the jump at the hook site, compare it byte for byte, and point the jump at a
 // stub with the issue's sequence: same register setup, same continuation, aligned stack. Anything else there (no
-// Engine Fixes, its fix off, a release with a changed stub) stays unpatched.
+// Engine Fixes, its fix off, a release with a changed stub) stays unpatched. alandtse's fork 7.16.2 drops the push
+// (its PR #118): this fix stays inactive there.
 
 #include "fix.h"
 
@@ -14,7 +15,7 @@ namespace ShadowMapStackAlign
 {
 	namespace
 	{
-		// Engine Fixes 7.0.15 to the 7.0.21 beta and alandtse's fork 7.13.0
+		// Engine Fixes 7.0.15 to the 7.0.21 beta and alandtse's fork before 7.16.2
 		// (src/fixes/bslightingshaderproperty_shadowmap.h, Patch): -1 = a byte of an address
 		constexpr std::array<std::int16_t, 51> kEFStub{
 			0x48, 0x89, 0xF1,                                // mov rcx, rsi
@@ -103,14 +104,9 @@ namespace ShadowMapStackAlign
 			return { Outcome::kNotNeeded, "Engine Fixes' ShadowMap fix is off" };
 		}
 		if (!Matches(ef) || *reinterpret_cast<const std::uintptr_t*>(ef + kContinueAt) != continuation) {
-			std::string bytes;
-			for (std::size_t i = 0; i < kEFStub.size(); ++i) {
-				bytes += std::format("{:02X} ", ef[i]);
-			}
 			return { Outcome::kNotNeeded,
-				std::format("the code behind the ShadowMap hook is not the Engine Fixes stub this fix knows "
-							"(fixed upstream, or another hook), nothing patched, found: {}",
-					bytes) };
+				"the code behind the ShadowMap hook is not the Engine Fixes stub this fix knows "
+				"(fixed upstream, or another hook), nothing patched" };
 		}
 
 		const auto detour = *reinterpret_cast<const std::uintptr_t*>(ef + kDetourAt);

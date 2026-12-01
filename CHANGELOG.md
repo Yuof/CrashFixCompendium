@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Shadow Map Stack Align: alandtse's Engine Fixes fork 7.16.2 fixes the misaligned stack itself. This fix then
+  stays inactive. Its log line for that case no longer lists the bytes it found.
+
 ## 1.9.0
 - New fix: Sandbox Location (switch `SandboxLocation`, on by default). A crash at `SkyrimSE.exe+070A2EE` (1.6.1170)
   when an NPC starts a random conversation, with `call [rax+0x28]` and RAX = 0. The NPC's sandbox ran around a
