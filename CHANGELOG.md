@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.10.0
+- New fix: Unequip Walk (switch `UnequipWalk`, on by default). A crash at `SkyrimSE.exe+0231AF8` or `+0231AE5`
+  (1.6.1170) when `UnequipAll` or `UnequipItemSlot` runs on an actor. Both unequip items from inside the walk over
+  the inventory, and a mod that removes another item during an unequip frees the walk's next node. The fix collects
+  the worn items first, then unequips each one still in the inventory.
 - Shadow Map Stack Align: alandtse's Engine Fixes fork 7.16.2 fixes the misaligned stack itself. This fix then
   stays inactive. Its log line for that case no longer lists the bytes it found.
 
