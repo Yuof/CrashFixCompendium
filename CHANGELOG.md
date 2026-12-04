@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.0
 - New fix: Stale Item Rows (switch `StaleItemRows`, on by default). A crash at `SkyrimSE.exe+017933D` or above
   `+015502D` (1.6.1170) when an item is hovered or taken in the inventory, container, barter or gift menu. If a
   script or mod unequips, drops or removes an item while the menu is open, the item's `ExtraDataList` can be freed
