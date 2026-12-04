@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- New fix: Stale Item Rows (switch `StaleItemRows`, on by default). A crash at `SkyrimSE.exe+017933D` or above
+  `+015502D` (1.6.1170) when an item is hovered or taken in the inventory, container, barter or gift menu. If a
+  script or mod unequips, drops or removes an item while the menu is open, the item's `ExtraDataList` can be freed
+  while the row still holds its pointer. The fix checks each row's list pointers before messages and frames and
+  refreshes stale rows through the menu's own update.
+
 ## 1.10.0
 - New fix: Unequip Walk (switch `UnequipWalk`, on by default). A crash at `SkyrimSE.exe+0231AF8` or `+0231AE5`
   (1.6.1170) when `UnequipAll` or `UnequipItemSlot` runs on an actor. Both unequip items from inside the walk over

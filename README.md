@@ -25,6 +25,7 @@ DLL, each with its own on/off switch. VR is not supported.
 | `TrapBodyEntry` | A trap (falling rocks, a spike bed) disabled or moved by a script while it touches someone (`SkyrimSE.exe+03FF101`). The game keeps the trap's entry and reads the freed collision in the next trap update |
 | `SandboxLocation` | An NPC starts a random conversation after the marker it sandboxes around was deleted (`SkyrimSE.exe+070A2EE`). The game freed the NPC's sandbox area and kept a pointer to it |
 | `UnequipWalk` | A crash when a script or the console unequips all of an actor's items, or one slot (`SkyrimSE.exe+0231AF8`, `+0231AE5`). A mod removes another item during an unequip and frees the node the inventory walk reads next |
+| `StaleItemRows` | A crash when an item is hovered or taken in the inventory, container, barter or gift menu (`SkyrimSE.exe+017933D`, `+015502D`). A script or mod unequips, drops or removes the item while the menu is open and frees the `ExtraDataList` the row still points to |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

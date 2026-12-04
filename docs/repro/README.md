@@ -49,5 +49,6 @@ The helpers they use:
 | [trapbody.py](trapbody.py), [trapbody_force.cdb](trapbody_force.cdb) | TrapBodyEntry |
 | [sandboxloc.py](sandboxloc.py), [zzTestSbF1.psc](zzTestSbF1.psc), [sandbox_hold.cpp](sandbox_hold.cpp) | SandboxLocation |
 | [unequipwalk.py](unequipwalk.py) | UnequipWalk |
+| [stalerows.py](stalerows.py), [stalerows_watch.cdb](stalerows_watch.cdb) | StaleItemRows |
 
-The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` file is a script for the Windows debugger (cdb / WinDbg) attached to the game.
+The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

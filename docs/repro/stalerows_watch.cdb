@@ -1,0 +1,18 @@
+$$ StaleItemRows hover observer for 1.6.1170 (cdb -pd -p <pid> -cf stalerows_watch.cdb).
+$$ Logs the hovered row's ExtraDataList* (R8) and its first three qwords at Inventory3DManager::LoadInventoryItem_1
+$$ (SkyrimSE+0x927880):
+$$   q0 == SkyrimSE+0x1770700 -> live ExtraDataList vtable
+$$   q0 != vtable, q1 == 0    -> freed ExtraDataList (allocator free-list link in q0, empty head in q1)
+$$   list == 0                -> rebuilt row with no ExtraDataList
+$$ If a freed block was already reused (q0 != vtable and q1 != 0), detaches so Crash Logger captures the fault.
+sxd *
+sxd av
+sxi ld
+sxi ud
+sxi ct
+sxi et
+r $t0 = 0
+.printf "BASE %p VTBL_EXPECT %p\n", SkyrimSE, SkyrimSE+0x1770700
+bp1 SkyrimSE+0x927880 "r $t0 = @$t0 + 1; .if (@r8 == 0) { .printf \"HOVER n=%d form=%08x list=0\\n\", @$t0, dwo(@rdx+0x14); gc } .else { .printf \"HOVER n=%d form=%08x list=%p q0=%p q1=%p q2=%p\\n\", @$t0, dwo(@rdx+0x14), @r8, poi(@r8), poi(@r8+8), poi(@r8+0x10); .if ((poi(@r8) != SkyrimSE+0x1770700) & (poi(@r8+8) != 0)) { .printf \"REUSED-FREED -> detach\\n\"; bc *; .detach } .else { gc } }"
+.printf "BPSET\n"
+g
