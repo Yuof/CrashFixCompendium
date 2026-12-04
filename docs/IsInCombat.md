@@ -1,6 +1,6 @@
 # IsInCombat
 
-The game crashes while a console command runs. Often there is no crash log at all, only the Windows event: SkyrimSE.exe, 0xc0000005, fault offset 0xcc90cf. When there is a log, it says `SkyrimSE.exe+0CC90CF`, `cmp [rdi], eax`, under `TESObjectREFR::GetDisplayFullName`.
+Evaluating the `IsInCombat` condition on a non-actor reference while `ConsoleLog::IsConsoleMode()` is set dereferences a null `Actor*` when printing the console result. Often no crash log is written, leaving only the Windows event (SkyrimSE.exe, 0xc0000005, fault offset 0xcc90cf). When Crash Logger catches it, it shows `SkyrimSE.exe+0CC90CF`, `cmp [rdi], eax`, under `TESObjectREFR::GetDisplayFullName`.
 
 That address alone is not conclusive. It is the game's generic read lock, and the FreeCamera race ends there too.
 
@@ -22,8 +22,7 @@ So you need two things at once: a console command that moves the player, typed b
 ## Why it crashes
 While a console command runs, condition functions print their result to the console. `IsInCombat` prints "X is in combat" or "X is not in combat".
 
-The function only accepts an actor as its subject. For anything else it sets its subject to null and its answer to
-0. Then, in console mode, it prints the subject's name, and it reads the name from the null subject.
+The function only accepts an actor as its subject. For anything else it sets its subject to null and its result to 0, then in console mode reads the subject's name through that null pointer.
 
 Two other functions print a name this way, `GetActorWarmth` and `IsOverEncumbered`. Both check their subject first.
 

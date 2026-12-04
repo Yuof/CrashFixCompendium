@@ -1,8 +1,6 @@
 # NifStringIndex
 
-The game crashes while a mesh loads, or a few seconds later. The crash log says `SkyrimSE.exe+0CEC826` or `+0CEC83E`, inside the copy of a `BSFixedString`, with `NiObjectNET::LoadBinary` on the stack.
-
-The mesh is malformed: one of its blocks asks for a string the file doesn't have.
+Loading a malformed .nif mesh in which a block indexes at or past the end of the header's string table reads out-of-bounds memory as a `BSFixedString`, crashing during load or seconds later. Crash Logger shows `SkyrimSE.exe+0CEC826` or `+0CEC83E` inside `BSFixedString`'s copy, with `NiObjectNET::LoadBinary` on the stack.
 
 ## How to reproduce it
 You need a .nif with a string index at or past its string count. I make one from a good mesh:

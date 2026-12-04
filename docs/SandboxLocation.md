@@ -1,8 +1,8 @@
 # SandboxLocation
 
-The game crashes while NPCs are idling in a town or a camp. The crash log says `SkyrimSE.exe+070A2EE`, `call [rax+0x28]` with RAX = 0, reading address 0x28. On the stack is the random-scene check (Address Library 39736), called from `RunPackageStepHigh` (39637) on an AI job thread. Two NPCs are among the objects: the asking NPC and the target NPC.
+Deleting the linked marker of an active "near linked reference" sandbox package can leave a freed `BGSAIWorldLocation*` cached in `HighProcessData+0x28`, crashing when the random-scene check calls through its vtable. Crash Logger shows `SkyrimSE.exe+070A2EE`, `call [rax+0x28]` with RAX = 0 (or jumping to an invalid vtable or slot), in `TryStartRandomScene` (Address Library 39736) under `RunPackageStepHigh` (39637) on an AI job thread, with the asking and target NPCs among the objects.
 
-This requires an NPC on a sandbox package anchored to a marker, and a mod that deletes that marker while the package remains active. SeverActions gives NPCs routines that work this way. The faulting call reads the freed block's first 8 bytes as a vtable pointer (giving `RAX = 0` when zeroed, or a crash at an invalid pointer or slot). Because the crash happens later on an AI job thread inside engine code, neither the faulting address nor the stack names the mod that deleted the marker.
+SeverActions gives NPCs routines around markers it places and deletes in this way. Because the fault happens later on an AI job thread inside engine code, neither the faulting address nor the stack names the mod that deleted the marker.
 
 ## How to reproduce it
 The steps need a test plugin and Papyrus calls:

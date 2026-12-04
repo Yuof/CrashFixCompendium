@@ -1,6 +1,6 @@
 # DecalVertexTable
 
-A footprint, a blood splat or a scorch mark lands on a certain kind of mesh and the game crashes, on the spot or minutes later somewhere unrelated.
+Applying a decal (a footprint, blood splat or scorch mark) to a `BSTriShape` that contains unreferenced vertices reads past the end of `BSTempEffectSimpleDecal`'s vertex-remap table, crashing immediately or corrupting the heap.
 
 The direct form is `SkyrimSE.exe+0E53F5D`, `movss xmm2, [r12+rax*8]` with a very large RAX, under `BSTempEffectSimpleDecal::Initialize` on the main thread. The indirect form has no fixed address, because the same bug writes into the heap. The follow-up crash shows up in the decal's tangent code, in a particle modifier, in the memory allocator and in the renderer.
 

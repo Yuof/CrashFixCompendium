@@ -1,8 +1,6 @@
 # DisabledAttacker
 
-An NPC swings at someone, and something disables or unloads that NPC in the middle of the swing. The game crashes at `SkyrimSE.exe+070DB20`, `mov rax, [rcx+0x08]` with RCX = 0. The stack has `Precision.dll`, and the log names `PendingHit::Run`, `HitRefs::Update` and `AttackCollisions::Update`.
-
-You need Precision - Accurate Melee Collisions 2.0.6 for it.
+In Precision - Accurate Melee Collisions 2.0.6, disabling or unloading an attacker between queueing a hit and running `PendingHit::Run` crashes at `SkyrimSE.exe+070DB20`, `mov rax, [rcx+0x08]` with RCX = 0. The stack runs through `Precision.dll`, and Crash Logger names `PendingHit::Run`, `HitRefs::Update` and `AttackCollisions::Update`.
 
 ## How to reproduce it
 Not reliably. The window is the few frames between Precision queueing a hit and running it.

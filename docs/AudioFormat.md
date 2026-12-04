@@ -1,8 +1,8 @@
 # AudioFormat
 
-A sound starts and the game crashes on the audio thread. The log says `XAudio2_7.dll+25181`, `mov ecx, [rbp]`, with `BSXAudio2DataSrc`, `BSXAudio2GameSound` and `BSAudioManagerThread` among the objects. A second form of the same problem is a divide by zero at `SkyrimSE.exe+0CC2080`, `div ecx`.
+Starting a sound file whose header or encoding XAudio2 cannot play crashes on the audio thread. Crash Logger shows `XAudio2_7.dll+25181`, `mov ecx, [rbp]`, with `BSXAudio2DataSrc`, `BSXAudio2GameSound` and `BSAudioManagerThread` among the objects, or a divide by zero at `SkyrimSE.exe+0CC2080`, `div ecx`.
 
-The sound file behind it is one the game can't play: a 32-bit float or ADPCM .wav, an .mp3 or .ogg renamed to .wav, a file cut off in the middle, or a file whose header simply says 0 channels.
+Affected files include 32-bit float or ADPCM .wav files, .mp3 or .ogg files renamed to .wav, truncated files, and headers reporting 0 channels or 0 bytes per sample frame.
 
 ## How to reproduce it
 1. `py mkwav.py <out dir>` ([repro/mkwav.py](repro/mkwav.py)) writes four copies of a short beep: a good one, one whose header says 0 channels, one in 32-bit float, and one whose header says 0 bytes per sample frame.

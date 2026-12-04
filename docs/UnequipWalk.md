@@ -1,8 +1,8 @@
 # UnequipWalk
 
-The game crashes when a script or the console unequips all of an actor's items, or one armor slot. The crash log shows `SkyrimSE.exe+0231AF8`, `mov rcx, [rbx]` (for example with `RBX = 0x8000000000000000`), or `SkyrimSE.exe+0231AE5`, `mov rbx, [rdi+0x08]`, inside `InventoryChanges::VisitWornItems` (Address Library 16096). On the stack is `ActorEquipManager::UnequipAll` (38899) below `papyrus::Actor::UnequipAll` on a Papyrus VM job thread, or the console handler. `R14` holds `` `anonymous namespace'::UnequipAllVisitor* ``, and the actor sits on the stack. `InventoryChanges::UnequipItemSlot` (16114) runs the same walk for one slot.
+`ActorEquipManager::UnequipAll` and `InventoryChanges::UnequipItemSlot` crash when an unequip callback removes another item from the actor's inventory and frees the `BSSimpleList` node that `InventoryChanges::VisitWornItems` saved as its next node. Crash Logger shows `SkyrimSE.exe+0231AF8`, `mov rcx, [rbx]` (for example with `RBX = 0x8000000000000000`), or `SkyrimSE.exe+0231AE5`, `mov rbx, [rdi+0x08]`, inside `VisitWornItems` (Address Library 16096), above `UnequipAll` (38899) below `papyrus::Actor::UnequipAll` or the console handler, with `` `anonymous namespace'::UnequipAllVisitor* `` in `R14` and the actor on the stack (`UnequipItemSlot`, 16114, runs the same walk for one slot).
 
-This requires a mod that removes another item from the actor's inventory during an unequip. Some mods equip a helper item alongside body armor and remove it when the armor comes off.
+Triggering the bug requires a mod that removes a second item during an unequip, such as mods that equip a helper item alongside body armor and remove it when the armor comes off.
 
 ## How to reproduce it
 The steps need a mod that adds a helper item when an actor equips body armor, and removes it when that armor comes off:

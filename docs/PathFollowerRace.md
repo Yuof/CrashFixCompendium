@@ -1,8 +1,6 @@
 # PathFollowerRace
 
-The game crashes during a fast travel. The crash log says `SkyrimSE.exe+11BCBB0`, `mov r8d, [rcx+0x80]` with RCX = 0. The stack runs through `MovementAgentPathFollowerVirtual`, `ProcessLists::UpdateLowActorBatch` and `ProcessLists::UpdateNonHighActors`, usually below `PlayerCharacter::ExecuteCellTransition`. Among the objects are characters far from the player.
-
-The crash is rare and needs no particular mod. Two of the game's own threads use one actor's path at the same time.
+During fast travel or background actor updates, `MovementAgentPathFollowerVirtual::Update` reads a distant actor's path without taking the follower's lock while another thread clears that path. Crash Logger shows `SkyrimSE.exe+11BCBB0`, `mov r8d, [rcx+0x80]` with RCX = 0, above `MovementAgentPathFollowerVirtual`, `ProcessLists::UpdateLowActorBatch` and `ProcessLists::UpdateNonHighActors` (usually under `PlayerCharacter::ExecuteCellTransition`), with distant actors among the objects.
 
 Bethesda fixed this crash in 1.7.104, and I copied that fix. In 1.7.104 the function that reads the path takes the lock that protects it. This fix makes the older builds do the same. It also covers flying actors, whose version of that function is still unlocked in 1.7.104.
 
@@ -15,7 +13,7 @@ For the crash, a second thread has to clear an actor's path within a few microse
 
 Without the fix the game crashes at `SkyrimSE.exe+11BCBB0` with RCX = 0 every time, with the fix never. Script: [repro/fasttravel.py](repro/fasttravel.py).
 
-The test plugin waits until the update of a far-away actor has read the actor's path once. At that point it starts a thread that calls the game's own ClearPath for this actor, and it holds the update for 30 ms before the second read. Without the fix, ClearPath runs at once and the second read gets null. With the fix, ClearPath has to wait for the lock until the update is done, and the game runs on.
+The test plugin waits until the update of a far-away actor has read the actor's path once. At that point it starts a thread that calls the game's own ClearPath for this actor, and it holds the update for 30 ms before the second read. Without the fix, ClearPath runs at once and the second read gets null. With the fix, ClearPath waits on the lock until the update finishes, so the second read stays valid.
 
 ## Where I met it
 Once, during a fast travel to Riverwood. The actor was a mammoth that roams with a second mammoth and a giant, far from the player.

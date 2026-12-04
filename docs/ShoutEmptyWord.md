@@ -1,8 +1,6 @@
 # ShoutEmptyWord
 
-You press the unlock key on a shout in the Magic menu and the game closes. The crash log says `SkyrimSE.exe+093BA03`, `mov rax, [r14]` with R14 = 0, in `MagicMenu::ProcessMessage`.
-
-It only happens on a shout with fewer than three words, once you know one of its words. In practice that means a mod's shout.
+Pressing the unlock key in `MagicMenu` on a shout with fewer than three words crashes when at least one word is already known (in practice, a mod's shout). Crash Logger shows `SkyrimSE.exe+093BA03`, `mov rax, [r14]` with R14 = 0, inside `MagicMenu::ProcessMessage`.
 
 ## How to reproduce it
 1. Console: `player.addshout E40C4`, then `player.teachword E40C5`. That is Battle Cry, a one-word shout.
@@ -20,7 +18,7 @@ Script: [repro/shoutunlock.py](repro/shoutunlock.py).
 A player reported it on the mod page: "hitting unlock on a shout with less than 3 programmed words causes the game to crash". Their log had the address above, R14 = 0, R12 = 2 and the word "Suum" from Dragon Avatar in RCX. Every short shout in my own load order is a racial power, a howl or an NPC's shout.
 
 ## Why it crashes
-A shout has three word slots. The game has a small helper that answers "what is the last word of this shout the player knows?" as a slot number. The Magic menu asks it, then walks the slots from 0 to that number and calls each word.
+A shout has three word slots. `TESShout::LastKnownWord` returns the index of the last slot the player knows, and `MagicMenu::ProcessMessage` walks from slot 0 through that index and calls each word.
 
 The helper walks the slots until it finds a word the player doesn't know. It skips an empty slot the same way it skips a known word, and that is the bug. For a shout that is [known word, empty, empty] it reaches the end and returns 2. The menu then calls the "word" in slot 1, which is a null pointer.
 

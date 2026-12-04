@@ -1,6 +1,6 @@
 # FreeCamera
 
-You move around in the free camera (`tfc`, or a mod's photo or preview camera) while a fight starts or ends, and the game crashes. One race, three crash logs:
+While the free camera is active (`tfc`, or a mod's photo or preview camera), `PlayerCharacter::UpdateInFreeCamera` updates the player's combat group on the main thread without a lock while a worker job updates the same group. That race produces three crash signatures:
 
 - `SkyrimSE.exe+0CC90CF`, `cmp [rdi], eax`, a read of 0x160
 - `SkyrimSE.exe+083D0CD`, `mov eax, [rdx+rcx*4]`, with an index near 4 billion

@@ -1,6 +1,6 @@
 # SkseStackLookup
 
-The game closes while it saves: a quicksave, an autosave or a save from the menu. Crash Logger shows `EXCEPTION_ACCESS_VIOLATION` in SKSE's own DLL, at `skse64_1_6_1170.dll+5D51F` `mov r15, [rax+0x18]` with SKSE 2.2.8 (`+5D626` with 2.2.6), and `RAX` is `0x80000003`. Among the objects are `SKSEPersistentObjectStorage*` and a `SaveStorageWrapper*`. The last line in skse64.log is `Saving SKSEPersistentObjectStorage data...`.
+Saving while a Papyrus script holds a `ModEvent`, `UICallback` or `SpawnerTask` handle can crash in SKSE's co-save pass because `SKSEPersistentObjectStorage` validates running stacks using Skyrim LE's struct layout. Crash Logger shows `EXCEPTION_ACCESS_VIOLATION` in SKSE's DLL at `skse64_1_6_1170.dll+5D51F`, `mov r15, [rax+0x18]` in SKSE 2.2.8 (`+5D626` in 2.2.6) with `RAX = 0x80000003`, `SKSEPersistentObjectStorage*` and `SaveStorageWrapper*` among the objects, and `Saving SKSEPersistentObjectStorage data...` as the last line in skse64.log.
 
 The same bug has a quiet form: a mod event that a mod creates, holds across a save and then sends never arrives. skse64.log then shows `SKSEPersistentObjectStorage::TakeObject(<n>): Object was NULL.` when the mod's script calls `Send` or `Release` with it.
 
@@ -15,7 +15,7 @@ SKSE 2.2.6 and 2.2.8 both contain the check. It takes effect whatever mods you r
 Without the fix, some of these saves crash, and others drop a handle without any message until the script releases it. Which one happens depends on memory the game reuses, so it takes a few attempts. With the fix, the save never crashes and every handle survives it. The steps as I ran them: [`skse_stack.py`](repro/skse_stack.py).
 
 ## Where I met it
-A player sent me two crash logs from saves that closed the game, both with this signature. I reproduced it in my own load order with the script above.
+A player sent me two crash logs from saves with this signature. I reproduced it in my own load order with the script above.
 
 ## Why it crashes
 `ModEvent.Create`, `UICallback.Create` and `SpawnerTask.Create` each create an object inside SKSE and return a handle to it. SKSE keeps those objects in a storage and writes them into the co-save, so that a handle stays valid across a save and load.

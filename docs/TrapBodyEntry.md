@@ -1,8 +1,8 @@
 # TrapBodyEntry
 
-The game closes in a place with traps, some time after a trap there was removed. The crash log says `SkyrimSE.exe+03FF101`, `movups xmm0, [rax+0x30]` with RAX = 0, in `TrapTargetEntry` (Address Library 26034). Below it on the stack is the trap update: `TrapEntry`, `bhkTrapListener`, `bhkWorld` and the `Job_Cell_animations` job.
+Disabling a trap or moving it with `SetPosition` while its collision touches an actor leaves a dangling `TrapEntry` in `TESTrapListener`, crashing in the trap update once the freed Havok collision is reused. Crash Logger shows `SkyrimSE.exe+03FF101`, `movups xmm0, [rax+0x30]` with RAX = 0, in `TrapTargetEntry` (Address Library 26034), above `TrapEntry`, `bhkTrapListener`, `bhkWorld` and `Job_Cell_animations`.
 
-It needs a trap that is disabled while it touches an actor. That can be a trap with a solid collision body, such as falling rocks or a falling block, or a trap with a phantom, such as a spike bed. A script that moves the trap with `SetPosition` does the same, because the game disables the trap and enables it again at its new place. The crash only comes once the freed memory is used again, so the address alone does not name the trap.
+Both solid-body traps (falling rocks, falling blocks) and phantom traps (spike beds) trigger the bug, and `SetPosition` reaches the same path because `MoveTo` disables and re-enables the reference. Because the fault waits until another allocation reuses the freed collision, the crash log does not name the trap.
 
 ## How to reproduce it
 A trap with a solid body:
@@ -17,7 +17,7 @@ The steps need Papyrus, for example through a console mod that calls functions. 
 
 Without the fix the trap's entry stays in the trap listener's list after its collision is freed. With the fix the entry goes at step 3, and `CrashFixCompendium.log` says `[TrapBodyEntry] removed the entry of a trap body that left the world (1 so far)`, or `a trap phantom` for the spike bed. The log line counts at 1, 10, 100 and so on.
 
-The crash itself needs the freed memory to be reused with a 0 where the update reads, so it does not come on demand. A debugger can stand in for the reuse. After step 3 it points the collision of every entry whose collision left the world at a block of zeroed memory, which is what reused memory looks like to the update. Without the fix the next trap update then crashes at `SkyrimSE.exe+03FF101` with RAX = 0, the same stack as in the crash log, every time. With the fix no entry is left, and the game runs on.
+The crash itself needs the freed memory to be reused with a 0 where the update reads, so it does not come on demand. A debugger can stand in for the reuse. After step 3 it points the collision of every entry whose collision left the world at a block of zeroed memory, which is what reused memory looks like to the update. Without the fix the next trap update then crashes at `SkyrimSE.exe+03FF101` with RAX = 0, the same stack as in the crash log, every time. With the fix no dangling entry remains, and the trap update does not fault.
 
 Scripts: [repro/trapbody.py](repro/trapbody.py) runs the steps for the rock and the spike bed, and a `SetPosition` variant with a falling block from VIGILANT. [repro/trapbody_force.cdb](repro/trapbody_force.cdb) is the debugger step.
 
@@ -25,7 +25,7 @@ Scripts: [repro/trapbody.py](repro/trapbody.py) runs the steps for the rock and 
 In a test session that placed VIGILANT's falling blocks and rocks at the player and deleted them again. The crash came later, in the trap update. Every entry of the cell's trap listener pointed at a freed body.
 
 ## Why it crashes
-A trap hurts whoever touches it. The game tracks this with a trap listener. When a trap's collision touches an actor, the listener creates a trap entry. The entry holds the trap's collision, the trap's reference and a list of targets, the actors that touch it. Every frame, the trap update walks the entries and hits each target.
+`TESTrapListener` tracks actors in contact with traps. When a trap's collision touches an actor, the listener creates a trap entry. The entry holds the trap's collision, the trap's reference and a list of targets, the actors that touch it. Every frame, the trap update walks the entries and hits each target.
 
 A trap's collision is a solid body (it collides, like a falling rock) or a phantom (it only detects contact, like the spikes of a spike bed). Both kinds make trap entries the same way. An entry must go when its collision leaves the physics world, because the game can free the collision after that. The physics world calls the listener for every body and every phantom it removes, through two separate callbacks.
 

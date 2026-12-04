@@ -1,8 +1,6 @@
 # StartupHook
 
-The game crashes during the first loading screen, before the main menu. The log says `Unhandled exception "EXCEPTION_BREAKPOINT" at 0x7FF7...` and names no module. The stack has `SkyrimSE.exe+0CD8FC0` (the input poll) or `SkyrimSE.exe+0FA508F` (the loading screen's renderer), often with a `JobListManager::ServingThread*` in R14.
-
-It is rare.
+Installing a CommonLibSSE call hook on `kDataLoaded` while the startup loading screen is already polling input or rendering can execute an unwritten trampoline slot (`0xCC`) before the jump target is written. Crash Logger shows `Unhandled exception "EXCEPTION_BREAKPOINT" at 0x7FF7...` in private memory with no module name, above `SkyrimSE.exe+0CD8FC0` (the input poll) or `SkyrimSE.exe+0FA508F` (the loading screen's renderer), often with a `JobListManager::ServingThread*` in R14.
 
 ## How to reproduce it
 The window is a few microseconds wide, so I widen it. A test plugin ([repro/LateHookRaceProbe.cpp](repro/LateHookRaceProbe.cpp)) replaces `VirtualProtect` and sleeps 500 ms at the exact moment another plugin is between the two writes of a hook.

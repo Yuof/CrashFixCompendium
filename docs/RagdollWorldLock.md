@@ -1,10 +1,8 @@
 # RagdollWorldLock
 
-The game crashes while you walk around a city or the wilderness, usually with NPCs nearby. The crash log says `SkyrimSE.exe+0B6AA54`, `mov rax, [rdx]` with RDX = 0. Among the objects are an `hkpConstraintInstance` named "NPC COM [COM ]" / "NPC L Thigh [LThg]" and an `hkbRagdollDriver`. The stack runs through `SkyrimSE.exe+0B47887` and `+0AAD7BF` on a job thread, often with `Precision.dll` below them.
+`hkbRagdollDriver` crashes on a physics job thread when it switches a ragdoll joint on or off before that joint has been added to the physics world. Crash Logger shows `SkyrimSE.exe+0B6AA54`, `mov rax, [rdx]` with RDX = 0, with an `hkpConstraintInstance` named "NPC COM [COM ]" / "NPC L Thigh [LThg]" and an `hkbRagdollDriver` among the objects, and `SkyrimSE.exe+0B47887` and `+0AAD7BF` on the stack (often above `Precision.dll`).
 
-The crash is rare and needs no particular mod. Precision shows up in most logs because it puts ragdolls into the physics world more often.
-
-The faulting read is a null pointer: the ragdoll driver uses a joint that is not in the physics world yet. The most likely reason the joint is not there is a race on a counter of the physics world, which two game functions change without taking the world's lock. This fix makes them take it.
+No specific mod is required. Precision appears in most logs only because it puts active ragdolls into the physics world more often. The most likely cause of the missing joint is a race on a counter in `hkpWorld` that two game functions modify without taking the world's lock, leaving later additions queued instead of applied. This fix makes both functions take the lock.
 
 ## How to reproduce it
 The crash needs that counter to be wrong, and a normal game gets there by chance only. A test plugin forces it.

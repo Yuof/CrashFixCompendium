@@ -1,6 +1,6 @@
 # TrespassPursue
 
-You walk into someone's house while they are home, the owner starts to escort you out, and the game crashes. Two forms, both on a job thread, both with `BGSProcedurePursue` on the stack (`SkyrimSE.exe+0475A23`) and a `BGSPackageDataBool` among the objects:
+Building and running a trespass escort package (`Actor::InitiateTrespassPursuePackage`) crashes when `BGSProcedurePursue` resolves a location parameter slot that the builder left uninitialized. Crash Logger shows `BGSProcedurePursue` on a job-thread stack (`SkyrimSE.exe+0475A23`) with a `BGSPackageDataBool` among the objects, in one of two forms:
 
 - `SkyrimSE.exe+0454CEF`, `call [r8+0x08]`, reading a small or invalid address
 - an access violation executing an invalid address such as 0x2, with `SkyrimSE.exe+0454CF3` next on the stack
@@ -145,10 +145,10 @@ Nothing in the package is meant for parameter 2, so I give it the value the game
 
 I patch all three callers because every trespass package comes out of this one builder, including the ones rebuilt from a save.
 
-**The behaviour change.** In the unpatched game, parameter 2 is random: usually the trespasser or the cell, now and then nothing, now and then the crash. With the fix it is always nothing. What you notice:
+**The behaviour change.** Without the fix, parameter 2 holds whatever byte sat in that array slot: usually the trespasser or the cell, occasionally nothing, and in about 6% of packages the crashing Bool uid. With the fix it is always `0xFF` ("no data"):
 
-- An owner who can see you behaves as before. He watches you and tells you to go.
-- An owner who loses sight of you now follows you, to about 150 units, until you leave the cell. With the leftover values 0 or 1 he gave up at once and often started again a second or two later.
+- While the owner has line of sight to the trespasser, behaviour is unchanged (watches and warns to leave).
+- When the owner loses sight of the trespasser, the owner now follows to within about 150 units until the trespasser leaves the cell, instead of aborting the package immediately on leftover uids `0` or `1` and restarting a second or two later.
 
 The warning and the alarm still come.
 

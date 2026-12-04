@@ -1,8 +1,6 @@
 # SkinnedDecal
 
-Two arrows, spells or blood drops hit the same tree or the same actor in the same frame, and the game crashes. The log says `SkyrimSE.exe+0D1EEFE`, `lock xadd [rcx+0x08], eax`, with a small number like 0x1 or 0x10000 in RCX, on a job thread. On the stack: `NiNode::AttachChild`, the constructor of `BGSDecalNode`, `BGSDecalManager::ApplyDecal` and a projectile impact. The log names a "Skinned Decal Node".
-
-It needs the object's first decals. Once a tree or an actor has its decal node, the race can no longer occur.
+When two worker threads apply the first skinned decals to the same actor or tree in the same frame, both allocate and attach a `BGSDecalNode` without synchronization, racing inside `NiNode::AttachChild`. Crash Logger shows `SkyrimSE.exe+0D1EEFE`, `lock xadd [rcx+0x08], eax` with a small value such as 0x1 or 0x10000 in RCX on a job thread, above `NiNode::AttachChild`, `BGSDecalNode`'s constructor, `BGSDecalManager::ApplyDecal` and a projectile impact, with "Skinned Decal Node" named in the log. Once the object already has its `BGSDecalNode`, the race can no longer occur.
 
 ## How to reproduce it
 1. Riverwood, noon, `tgm`. Pick a pine. Trees are skinned meshes, like actors.

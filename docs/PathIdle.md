@@ -1,13 +1,13 @@
 # PathIdle
 
-A save crashes a second or two after it loads, every time. The log says `SkyrimSE.exe+0CEC680`, `mov r8, [rdx]`, "Tried to read memory at 0x...E8". The stack names the constructor of `MovementMessagePlayIdle`, and the objects include `MovementAgentPathFollowerStandard` and `PathFollowerStatePlayIdle`.
+Loading a save that caught an NPC's `MovementAgentPathFollowerStandard` in state 14 (waiting to play a start, stop or turn idle) crashes a second or two after load because state 14's idle pointer is not saved. Crash Logger shows `SkyrimSE.exe+0CEC680`, `mov r8, [rdx]`, "Tried to read memory at 0x...E8", with `MovementMessagePlayIdle`'s constructor on the stack and `MovementAgentPathFollowerStandard` and `PathFollowerStatePlayIdle` among the objects.
 
 Crash Logger labels that address `69161+0xB0`. That is misleading: the address is the start of its own function, a string copy.
 
 ## How to reproduce it
 You need a save that caught an NPC in one particular state of its path follower. Load it, and the game crashes about two seconds later, on every load.
 
-With the fix on, the load logs `[PathIdle] path follower ...: state 14 without its idle -> state 1`, and the game goes on.
+With the fix on, the load logs `[PathIdle] path follower ...: state 14 without its idle -> state 1`, and the follower resumes normal pathing.
 
 Making such a save takes many attempts, because the state lasts a few frames. Saving during a fight on a beach full of creatures caught one in about 2% of the saves.
 

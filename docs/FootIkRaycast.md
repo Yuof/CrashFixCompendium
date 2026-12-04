@@ -1,6 +1,6 @@
 # FootIkRaycast
 
-With more than 50 characters loaded around you, the game can crash in an animation job. The log says `SkyrimSE.exe+0A8497F` (`call [r10+0x08]`) or `SkyrimSE.exe+05434A0` (`call [r10+0x10]`), with a `hkaFootPlacementIkSolver*` in RDI and `hkbFootIkDriver` on the stack.
+Once a 51st loaded actor registers in `BGSFootIkRaycastInterfaceDB`, growing the table reallocates and frees its entry array while other animation jobs still hold raw pointers into the old buffer. Crash Logger shows `SkyrimSE.exe+0A8497F` (`call [r10+0x08]`) or `SkyrimSE.exe+05434A0` (`call [r10+0x10]`), with an `hkaFootPlacementIkSolver*` in RDI and `hkbFootIkDriver` on the stack.
 
 ## How to reproduce it
 I can reproduce the cause on demand: the game frees a block of memory that animation jobs still use. The crash is less predictable, because something has to reuse that memory before a job reads it again.

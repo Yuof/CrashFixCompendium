@@ -1,6 +1,6 @@
 # UIMessageQueue
 
-This crash has no fixed address. The game crashes in whatever reads a menu's name next, "Fader Menu" or "HUD Menu" for instance, and finds invalid data where the name should be. In one case it was another plugin's menu handler, hashing the name of the Fader Menu as it opened: `movsx rax, byte ptr [rbx]` on a "string" 6.6 MB long.
+`UIMessageQueue::AddMessage` and `ProcessCommands` advance a 64-slot message pool without a lock, so concurrent UI messages can double-release a shared `BSFixedString` menu name ("Fader Menu" or "HUD Menu"). There is no fixed crash address: the fault lands later in whatever code reads that string next. In one dump, another plugin's menu handler faulted at `movsx rax, byte ptr [rbx]` while hashing a freed "Fader Menu" string entry that appeared 6.6 MB long.
 
 ## How to reproduce it
 The crash itself is too rare to produce on demand. Its cause is not. Put a counter on the game's `AddMessage` and run a script that changes worldspace and waits 168 hours a few times ([repro/longwait.py](repro/longwait.py)). Without the fix, two threads are inside `AddMessage` at once dozens of times per launch, and about twice per launch they are on the same slot and both release "Fader Menu". With the fix neither happens.

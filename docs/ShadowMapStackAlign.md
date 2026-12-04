@@ -1,8 +1,6 @@
 # ShadowMapStackAlign
 
-The game closes with no crash log. Windows' event log says: faulting module EngineFixes.dll, exception 0xc0000005 (offset 0xF2084 in Engine Fixes 7.0.19). With Engine Fixes' debug symbols, the faulting instruction is `movdqa [rbp-39h], xmm0` inside tbbmalloc, under Engine Fixes' ShadowMap fix, on the main thread.
-
-You can only get this with SSE Engine Fixes 7.0.15 up to the 7.0.21 beta, or alandtse's fork before 7.16.2, with `bBSLightingShaderPropertyShadowMap` on.
+In SSE Engine Fixes 7.0.15 up to the 7.0.21 beta (and alandtse's fork before 7.16.2) with `bBSLightingShaderPropertyShadowMap` enabled, its ShadowMap hook stub calls into C++ with RSP misaligned by 8 bytes, crashing with no Crash Logger output when tbbmalloc spills an XMM register. Windows Event Viewer logs faulting module `EngineFixes.dll`, exception `0xc0000005` (offset `0xF2084` in Engine Fixes 7.0.19), at `movdqa [rbp-39h], xmm0` inside tbbmalloc on the main thread.
 
 Neither the diagnosis nor the fix is mine. Both come from [issue #102](https://github.com/aers/EngineFixesSkyrim64/issues/102) on Engine Fixes' repository, whose author found the misaligned stack and wrote the corrected stub. This fix packages it so that it applies to the Engine Fixes you already have.
 
