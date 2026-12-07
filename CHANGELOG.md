@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.13.0
 - New fix: Detection Listener (switch `DetectionListener`, on by default). A crash when an NPC reacts to someone it
   detects, typically by starting a fight: `SkyrimSE.exe+07AF998` after `VCRUNTIME140.dll` memmove, or `+07AF954`
   (1.6.1170). The reaction adds a listener to the array the game is walking, reallocating it, and the game removes an
