@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0
 - New fix: RaceMenu Overlay Root (switch `RaceMenuOverlayRoot`, on by default). A crash in RaceMenu at
   `skee64.dll+00D9830` or `+00D47E2` (0.4.20) and `+0194822` or `+018B08D` (0.5.0.0-beta) when adding or resetting
   body overlays on an actor. The overlay task runs on a job thread while the actor's 3D is still loading, after the
