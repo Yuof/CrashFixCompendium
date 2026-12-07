@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- New fix: RaceMenu Overlay Root (switch `RaceMenuOverlayRoot`, on by default). A crash in RaceMenu at
+  `skee64.dll+00D9830` or `+00D47E2` (0.4.20) and `+0194822` or `+018B08D` (0.5.0.0-beta) when adding or resetting
+  body overlays on an actor. The overlay task runs on a job thread while the actor's 3D is still loading, after the
+  biped holds its parts and before the skeleton is set. The fix skips RaceMenu's overlay install callback and
+  `ResetOverlay` while the skeleton is null, leaving body morphs, overrides and dyes untouched (0.4.19.9 to 0.4.20
+  Steam and GOG, and 0.5.0.0-beta).
+
 ## 1.11.0
 - New fix: Stale Item Rows (switch `StaleItemRows`, on by default). A crash at `SkyrimSE.exe+017933D` or above
   `+015502D` (1.6.1170) when an item is hovered or taken in the inventory, container, barter or gift menu. If a
