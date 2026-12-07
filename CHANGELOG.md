@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- New fix: Detection Listener (switch `DetectionListener`, on by default). A crash when an NPC reacts to someone it
+  detects, typically by starting a fight: `SkyrimSE.exe+07AF998` after `VCRUNTIME140.dll` memmove, or `+07AF954`
+  (1.6.1170). The reaction adds a listener to the array the game is walking, reallocating it, and the game removes an
+  entry at an index computed from the old buffer. The fix re-finds each listener by pointer after calling it.
+
 ## 1.12.0
 - New fix: RaceMenu Overlay Root (switch `RaceMenuOverlayRoot`, on by default). A crash in RaceMenu at
   `skee64.dll+00D9830` or `+00D47E2` (0.4.20) and `+0194822` or `+018B08D` (0.5.0.0-beta) when adding or resetting
