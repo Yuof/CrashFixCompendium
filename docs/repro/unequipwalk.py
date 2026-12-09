@@ -1,20 +1,23 @@
-"""UnequipWalk: two teams of Storm Mages fight while team B's outfits alternate and UnequipAll runs every `every` s.
+"""UnequipWalk: two teams of Storm Mages fight while team B's outfits alternate and UnequipAll runs every `every` s
+(mode=unequipall), or while team B alternates outfits and two body armor pieces (mode=armorswap: needs Skyrim Outfit
+System SE Revived, whose equip-conflict check unequips the worn body armor from inside the walk on every armor equip).
 
 Needs The New Gentleman installed. Equipping a male mage's robes makes The New Gentleman add and equip its cover item
 after the robes in his inventory list. UnequipAll walks the worn items and saves the cover's list node as its next
-node before unequipping the robes; unequipping the robes makes The New Gentleman remove the cover item and free that
+node before unequipping the robes. Unequipping the robes makes The New Gentleman remove the cover item and free that
 node.
 
-I ran it as: cycles=2 secs=40 every=2
+I ran it as: cycles=2 secs=40 every=2, once per mode.
 
-Without the fix the game crashes at SkyrimSE.exe+0231AF8 or +0231AE5 within about two minutes. With it,
-CrashFixCompendium.log records "[UnequipWalk] skipped a removed entry on ..." (logged at 1, 10, 100, ...) and the run
-finishes cleanly.
+Without the fix the game crashes within about two minutes: at SkyrimSE.exe+0231AF8 or +0231AE5 (mode=unequipall),
+or at +0231AF8, +0CC90CF or +015F0D8, or it freezes (mode=armorswap). With it, CrashFixCompendium.log records
+"[UnequipWalk] skipped a removed entry on ..." (logged at 1, 10, 100, ...) and the run finishes cleanly.
 """
 import time
 
 STORM_MAGE, PLAYER_FACTION = "0xE0FCC", "0xDB1"
 OUTFITS = ("0x1093AF", "0x1093B0")  # WarlockOutfitSimple, WarlockOutfitWithHood
+CUIRASSES = ("0x12E49", "0x896A3")  # Iron Armor, Elven Armor
 
 
 def unequipwalk(p):
@@ -22,6 +25,7 @@ def unequipwalk(p):
     if "ON" in g.ask("tdetect").upper():
         g.ask("tdetect")  # AI detection off so the mages fight each other, not the player
     per, secs, every = int(p.get("per", 3)), float(p.get("secs", 40)), float(p.get("every", 2))
+    armorswap = p.get("mode", "unequipall") == "armorswap"
     step = 0
     for i in range(1, int(p.get("cycles", 2)) + 1):
         a = [c.spawn(STORM_MAGE, dist=900 + 150 * k, pin=False, health=3000.0) for k in range(per)]
@@ -47,11 +51,17 @@ def unequipwalk(p):
                     outfit = OUTFITS[step % 2]
                     for f in b:
                         g.call("Actor", "SetOutfit", {"form": outfit}, False, on=f)
-                        g.call("Actor", "UnequipAll", on=f)
+                        if armorswap:  # each equip unequips the worn body armor inside Outfit System's walk
+                            cuirass = {"form": CUIRASSES[step % 2]}
+                            if not g.call("ObjectReference", "GetItemCount", cuirass, on=f):
+                                g.call("ObjectReference", "AddItem", cuirass, 1, True, on=f)
+                            g.call("Actor", "EquipItem", cuirass, False, True, on=f)
+                        else:
+                            g.call("Actor", "UnequipAll", on=f)
                     time.sleep(every)
                 for f in a + b:
                     g.call("Actor", "RestoreActorValue", "Health", 9000.0, on=f)
-            check(f"cycle {i}", g.running(), f"{step * len(b)} SetOutfit + UnequipAll pairs")
+            check(f"cycle {i}", g.running(), f"{step * len(b)} SetOutfit + {'EquipItem' if armorswap else 'UnequipAll'} pairs")
         finally:
             for f in a + b:
                 c.remove(f)

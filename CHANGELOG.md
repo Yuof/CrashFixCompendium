@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Unequip Walk: now guards the worn-item walk itself instead of two of its callers, covering walks run by other mods
+  too. Skyrim Outfit System SE Revived 0.6.0 unequips conflicting armor inside that walk on every armor equip, which
+  crashed or froze when another mod removed a second item during the unequip. If another plugin already hooks the walk,
+  the fix falls back to its two call-site patches.
+
 ## 1.14.0
 - New fix: RaceMenu Texture Set (switch `RaceMenuTextureSet`, on by default). A crash with RaceMenu 0.5.0.0-beta when
   re-applying a TextureSet override to an actor. RaceMenu passes the texture set's `BSTextureSet` base (`+0x30`)
