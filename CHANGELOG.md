@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- New fix: RaceMenu Texture Set (switch `RaceMenuTextureSet`, on by default). A crash with RaceMenu 0.5.0.0-beta when
+  re-applying a TextureSet override to an actor. RaceMenu passes the texture set's `BSTextureSet` base (`+0x30`)
+  instead of the form to the deferred task. The fix steps the pointer back to the `BGSTextureSet` form.
+
 ## 1.13.0
 - New fix: Detection Listener (switch `DetectionListener`, on by default). A crash when an NPC reacts to someone it
   detects, typically by starting a fight. The reaction adds a listener to the array the game is walking, reallocating

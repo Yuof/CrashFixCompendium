@@ -52,5 +52,6 @@ The helpers they use:
 | [stalerows.py](stalerows.py), [stalerows_watch.cdb](stalerows_watch.cdb) | StaleItemRows |
 | [overlayswap.py](overlayswap.py) | RaceMenuOverlayRoot |
 | [detectionchurn.py](detectionchurn.py), [detectionfight.py](detectionfight.py), [detection_force.cpp](detection_force.cpp) | DetectionListener |
+| [txstapply.py](txstapply.py) | RaceMenuTextureSet |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
