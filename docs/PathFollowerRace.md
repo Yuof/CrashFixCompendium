@@ -153,7 +153,7 @@ The flight follower's half has no such backing, because Bethesda left that updat
 
 The cost is small. Each follower has its own lock, so threads that update different actors never wait for each other, and a lock nobody else holds is cheap to take.
 
-Before it patches, Install checks that each follower's vtable points at the functions I expect (or at another plugin's hook of that slot), that each writer takes its lock at the offset I use, and that both updates start with the expected bytes. If any of that fails, it patches nothing. It also looks whether the virtual follower's update already takes the lock. On 1.7.104 it does, and there the fix patches only the flight follower.
+On 1.7.104 the virtual follower's update already takes the lock, and `Install` detects that and patches only the flight follower there.
 
 ## What else I considered
 A writer could queue its change whenever another thread is inside the update, and the update could apply the queue on its way out. Nothing ever waits in that design, so it can't deadlock, whatever other locks the game holds. But it needs a table of running updates, a queue per follower and a reference on every queued path, and all of that would be new code that only this plugin runs. Bethesda's version is two calls and has shipped.

@@ -3,8 +3,6 @@
 // PlayIdle without checking it. SaveGame / LoadGame keep the state but not the idle.
 // Fix: give state 14 the check states 13 and 15 already have. Without its idle, reset it the way SetPath does (drop
 // the idle, state 1).
-// The field offsets are the same in 1.5.97, 1.6.1170 and 1.7.104. Install looks for the instructions that use them;
-// a build where they differ stays unpatched.
 
 #include "fix.h"
 

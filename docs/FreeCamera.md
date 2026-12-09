@@ -80,7 +80,7 @@ void PlayerCharacter::UpdateInFreeCamera(PlayerCharacter* player, float delta, b
 }
 ```
 
-In bytes: the `call` at `SkyrimSE+733FEC` (`E8 6F FC 02 00`) becomes `0F 1F 44 00 00`. Install looks for the call by its target and expects exactly one in the function. Otherwise it patches nothing.
+In bytes: the `call` at `SkyrimSE+733FEC` (`E8 6F FC 02 00`) becomes `0F 1F 44 00 00`.
 
 ## Why the fix looks like this
 The cut-down player update has two callers: the free-camera branch of `Main::Update`, and the code that finishes loading a save. The worker's job updates the group every frame no matter which camera is on. So this call never did anything the job doesn't do. It only repeated the job's work on a second thread. I took it out, and the free camera now treats the combat group like every other camera does.

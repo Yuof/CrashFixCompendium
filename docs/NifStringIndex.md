@@ -83,8 +83,6 @@ The log names the file, so you can find the mesh and tell its author.
 
 I compare against the list's allocated size, which keeps the read inside the list's memory.
 
-Install compares the reader's first 81 bytes with what I expect and leaves the game alone if they differ.
-
 ## What else I considered
 Refusing the whole mesh is the stricter option. It removes an object from the game over one bad name, where an empty name leaves the object usable.
 

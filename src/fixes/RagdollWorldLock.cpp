@@ -11,7 +11,7 @@
 // holds it, they queue their update (operations 0x17 / 0x12), as they do themselves for a busy world. They never
 // wait for the lock.
 // One caller keeps the old behaviour: the world's queue runner, while the lock is busy. Queueing there would hand
-// it the same update again at once. Install checks both functions' first bytes and finds the runner's call to each.
+// it the same update again at once.
 
 #include "fix.h"
 #include "hook.h"

@@ -137,7 +137,7 @@ Because the stale pointer breaks both the keep branch (`it++`) and the erase bra
 
 Vtable call order, reference counting, the thread's TLS allocator context (`0x73`) and the trailing `QueueDetectionUpdate` call with the highest returned priority match the engine implementation. The added work is a linear scan over a few pointers per callback, capped at 64 callbacks per dispatch so a hypothetical self-appending listener cannot loop forever (any remainder runs on the next update). One edge case differs: a listener removed and re-added within a single dispatch pass runs once rather than twice.
 
-`Install` resolves `DispatchDetectionListeners`, `QueueDetectionUpdate`, the TLS slot index, the priority table and the AI clock through Address Library, and checks the function's 5-byte prologue (`mov r11, rsp`, `push rbx`, `push rbp`) before writing the entry jump. If another plugin already patched the entry, `Install` logs an error and leaves it untouched. Because `ActorKnowledge::listeners` has no lock of its own, concurrent writes from a second thread during a callback remain uncovered.
+Because `ActorKnowledge::listeners` has no lock of its own, concurrent writes from a second thread during a callback remain uncovered.
 
 ## What else I considered
 Pre-reserving extra capacity before the loop would prevent a single push from reallocating, without fixing mid-callback removals that shift elements underneath `it` or pushes that exceed the reserved slack.

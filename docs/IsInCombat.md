@@ -99,8 +99,6 @@ bool IsInCombat(TESObjectREFR* subject, void* param1, void* param2, double* resu
 
 With the fix, a non-actor in console mode never reaches this function.
 
-Install finds the table entry by the command's name. It requires both pointers and exactly one parameter, and it changes nothing otherwise.
-
 ## Why the fix looks like this
 The game had already computed the correct result. It set the result to 0 and then crashed printing it. So my functions return that 0 and, on the console path, print the line with the reference's real name.
 

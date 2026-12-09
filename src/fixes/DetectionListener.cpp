@@ -6,8 +6,7 @@
 // onto the same array and reallocate it. The loop then subtracts the new buffer base from the old pointer to index
 // the listener being removed (or advances past the freed buffer when kept).
 // Fix: replace DispatchDetectionListeners with a loop that re-finds each listener by pointer in the current array
-// after its callbacks. Install verifies the function's 5-byte prologue before patching and leaves modified entries
-// untouched. Concurrent writes from another thread are not covered.
+// after its callbacks. Concurrent writes from another thread are not covered.
 
 #include "fix.h"
 #include "hook.h"

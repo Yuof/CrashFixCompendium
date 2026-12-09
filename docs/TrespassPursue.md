@@ -136,7 +136,7 @@ void BGSProcedureBase::ResolveLocationParam(BGSProcedureBase* proc, Context* ctx
 }
 ```
 
-Install looks for each call by its target. If a caller doesn't have exactly one call to the builder, I leave that caller alone and say so in the log. The three callers: the function above, a second function that contains a copy of it (`SkyrimSE+695D30`), and the one that rebuilds the tree when a save loads (`SkyrimSE+7A40B0`).
+The three patched callers are the function above, a second function that contains a copy of it (`SkyrimSE+695D30`), and the one that rebuilds the tree when a save loads (`SkyrimSE+7A40B0`).
 
 ## Why the fix looks like this
 I fix the value where the game makes it. Guarding the crash site would only stop this one crash.

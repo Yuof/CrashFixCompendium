@@ -2,9 +2,8 @@
 // Cause: UIMessageQueue::AddMessage takes no lock, and job threads queue UI messages too. Two threads that read the
 // same pool count (+0x378) fill the same pooled message, and each releases the menu name it held. The string pool
 // then frees a name that the UI still uses. ProcessCommands resets the count without a lock as well.
-// Fix: both functions run under one lock. Install checks their first bytes and the pool-count instruction, which are
-// the same in 1.5.97, 1.6.1170 and 1.7.104. A jump that another plugin put at an entry is chained, so its code runs
-// inside the lock. Any other code at an entry stays unpatched.
+// Fix: both functions run under one lock. A jump that another plugin put at an entry is chained, so its code runs
+// inside the lock.
 
 #include "fix.h"
 #include "hook.h"

@@ -102,8 +102,6 @@ bool BSXAudio2GameSound::Prepare(BSXAudio2GameSound* sound)
 
 With the fix, a sound with such a format never reaches this function.
 
-Install checks that the vtable slot still holds the game's `Prepare` and that `OpenDone` is the code it expects. If either differs, it hooks nothing.
-
 ## Why the fix looks like this
 `Prepare` is the last step before XAudio2, and every way of opening a sound goes through it. A check in front of it catches a bad format wherever it came from: a header that says 0, a header the parser rejected, a format that was never filled in.
 

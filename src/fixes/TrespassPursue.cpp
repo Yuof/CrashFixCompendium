@@ -9,8 +9,7 @@
 // Fix: after the builder returns, set parameter 2 (UntilWithinLocation) to a uid the package has no data for. Pursue
 // then runs without an "until" location: the owner follows the player until the player leaves the cell. With the
 // leftover 0 / 1 he gave up as soon as the player left his view cone.
-// Only a Pursue with exactly 4 uid slots is touched. All three callers of the builder get the patch; Install finds
-// each call by its target, and anything else there leaves that caller unpatched.
+// Only a Pursue with exactly 4 uid slots is touched. All three callers of the builder get the patch.
 
 #include "fix.h"
 

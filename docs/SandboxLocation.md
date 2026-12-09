@@ -155,8 +155,6 @@ One case passes the vtable check: the freed block has already been reused by ano
 
 The runtime cost is one pointer check and up to three vtable comparisons per random-scene check while the NPC has a sandbox area bound. If the pointer is stale, it is cleared on the first iteration of the loop.
 
-At startup, `Install` locates each call by its target inside its caller. If another plugin modified a call site, that caller remains unpatched and is logged as an error; if no expected call site is found, the fix patches nothing.
-
 ## What else I considered
 Clearing the area pointer at the free in `BGSProcedureSandbox::Func9` would close the visitor path. The area is also freed in the sandbox's destructor, in its reset, and when a branch switch ends the sandbox; the engine clears the area pointer after most of those, but later than the free. A guard at `Func9` covers one free path, whereas guarding the read covers all of them with two patched calls on AE (one on SE).
 

@@ -165,8 +165,6 @@ void UpdateAfterMoveThunk(RE::hkpEntity* a_entity)
 
 `PhantomUpdateThunk` is the same for the phantom's function.
 
-Install checks the first bytes of both functions and finds the queue runner's call to each. If either differs, it patches nothing.
-
 ## Why the fix looks like this
 The fix covers the part that writes the counter and nothing else: the check, the raise, the work and the lowering. Every caller goes through the patched functions. The physics update and the game's own locked callers already own the lock, so for them nothing changes.
 

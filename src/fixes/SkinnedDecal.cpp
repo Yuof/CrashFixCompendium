@@ -6,8 +6,7 @@
 // attach at once. NiTObjectArray's grow stores the new capacity before the new buffer, so the second attach writes
 // one slot past the old buffer and releases what lay there.
 // Fix: run ApplyDecal's call of the walk under one lock. A thread that waits 100 ms goes on without it (logged), so
-// an unknown lock order can delay a decal but never hang the game. Install finds the call by its target; anything
-// else there stays unpatched.
+// an unknown lock order can delay a decal but never hang the game.
 
 #include "fix.h"
 

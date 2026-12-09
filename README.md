@@ -5,7 +5,7 @@ DLL, each with its own on/off switch. VR is not supported.
 
 | Key | Crash |
 |---|---|
-| `StartupHook` | An SKSE mod installs a hook while the start-up loading screen runs (`EXCEPTION_BREAKPOINT`) |
+| `StartupHook` | An SKSE mod installs a hook while the start-up loading screen runs |
 | `PathIdle` | An NPC saved while waiting to play a start, stop or turn animation crashes the save on load |
 | `IsInCombat` | IsInCombat asked about an object during a console command |
 | `UIMessageQueue` | Two threads queue a menu message at once and release its name twice |
@@ -18,16 +18,16 @@ DLL, each with its own on/off switch. VR is not supported.
 | `FootIkRaycast` | More than 50 characters are loaded nearby, and the game moves its foot-IK table to a bigger block while other characters' animation still uses the old one |
 | `ShoutEmptyWord` | The unlock key in the Magic menu on a shout with fewer than three words: the game steps into an empty word slot |
 | `NifStringIndex` | A mesh in which a block names a string past the end of the file's string list: the game reads whatever follows the list as the string |
-| `AudioFormat` | A sound file the game can't read (32-bit float, ADPCM, an .mp3 renamed) or whose header says 0 channels: XAudio2 gets a voice with 0 channels (`XAudio2_7.dll+25181`) |
-| `RagdollWorldLock` | The game switches an NPC's ragdoll joint on or off before that joint is in the physics world (`SkyrimSE.exe+0B6AA54`). Most likely cause: two game functions change the physics world's counter of changes in progress without taking its lock |
-| `SkseStackLookup` | A save while a script holds a ModEvent, UICallback or SpawnerTask handle (`skse64_1_6_1170.dll+5D51F` in SKSE 2.2.8, `rax = 0x80000003`). SKSE's check of that script's stack reads two pointers laid out as in Skyrim LE: the read faults, or it returns an arbitrary value and the handle is dropped |
-| `PathFollowerRace` | A crash during fast travel or while far-away NPCs move (`SkyrimSE.exe+11BCBB0`). One thread clears an NPC's path while another thread moves the NPC along it, because the path follower's update reads the path without its lock |
-| `TrapBodyEntry` | A trap (falling rocks, a spike bed) disabled or moved by a script while it touches someone (`SkyrimSE.exe+03FF101`). The game keeps the trap's entry and reads the freed collision in the next trap update |
-| `SandboxLocation` | An NPC starts a random conversation after the marker it sandboxes around was deleted (`SkyrimSE.exe+070A2EE`). The game freed the NPC's sandbox area and kept a pointer to it |
-| `UnequipWalk` | A crash when a script or the console unequips all of an actor's items, or one slot (`SkyrimSE.exe+0231AF8`, `+0231AE5`). A mod removes another item during an unequip and frees the node the inventory walk reads next |
-| `StaleItemRows` | A crash when an item is hovered or taken in the inventory, container, barter or gift menu (`SkyrimSE.exe+017933D`, `+015502D`). A script or mod unequips, drops or removes the item while the menu is open and frees the `ExtraDataList` the row still points to |
-| `RaceMenuOverlayRoot` | RaceMenu 0.4.19.9 to 0.4.20 and 0.5.0.0-beta: a crash when adding or resetting body overlays on an actor (`skee64.dll+00D9830`, `+00D47E2`, `+0194822`, `+018B08D`). The overlay task runs on a job thread while the actor's 3D is still loading and searches a skeleton the game hasn't set yet |
-| `DetectionListener` | A crash when an NPC reacts to someone it detects, typically by starting a fight (`SkyrimSE.exe+07AF998` after memmove, or `+07AF954`). The reaction adds a listener to the array the game is walking, reallocating it, and the game removes an entry at an index computed from the old buffer |
+| `AudioFormat` | A sound file the game can't read (32-bit float, ADPCM, an .mp3 renamed) or whose header says 0 channels: XAudio2 gets a voice with 0 channels |
+| `RagdollWorldLock` | The game switches an NPC's ragdoll joint on or off before that joint is in the physics world. Most likely cause: two game functions change the physics world's counter of changes in progress without taking its lock |
+| `SkseStackLookup` | A save while a script holds a ModEvent, UICallback or SpawnerTask handle. SKSE's check of that script's stack reads two pointers laid out as in Skyrim LE: the read faults, or it returns an arbitrary value and the handle is dropped |
+| `PathFollowerRace` | A crash during fast travel or while far-away NPCs move. One thread clears an NPC's path while another thread moves the NPC along it, because the path follower's update reads the path without its lock |
+| `TrapBodyEntry` | A trap (falling rocks, a spike bed) disabled or moved by a script while it touches someone. The game keeps the trap's entry and reads the freed collision in the next trap update |
+| `SandboxLocation` | An NPC starts a random conversation after the marker it sandboxes around was deleted. The game freed the NPC's sandbox area and kept a pointer to it |
+| `UnequipWalk` | A crash when a script or the console unequips all of an actor's items, or one slot. A mod removes another item during an unequip and frees the node the inventory walk reads next |
+| `StaleItemRows` | A crash when an item is hovered or taken in the inventory, container, barter or gift menu. A script or mod unequips, drops or removes the item while the menu is open and frees the `ExtraDataList` the row still points to |
+| `RaceMenuOverlayRoot` | RaceMenu 0.4.19.9 to 0.4.20 and 0.5.0.0-beta: a crash when adding or resetting body overlays on an actor. The overlay task runs on a job thread while the actor's 3D is still loading and searches a skeleton the game hasn't set yet |
+| `DetectionListener` | A crash when an NPC reacts to someone it detects, typically by starting a fight. The reaction adds a listener to the array the game is walking, reallocating it, and the game removes an entry at an index computed from the old buffer |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

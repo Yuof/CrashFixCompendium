@@ -3,7 +3,6 @@
 // Cause: the combat manager job updates the player's combat group on a worker thread every frame. In free camera,
 // Main's player step runs the same update on the main thread too. Neither takes a lock.
 // Fix: nop the main thread's call. The job's call stays, so the free camera behaves like every other camera.
-// Install finds the call by its target; anything else there stays unpatched.
 
 #include "fix.h"
 

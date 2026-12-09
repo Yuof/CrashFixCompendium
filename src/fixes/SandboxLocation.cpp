@@ -7,8 +7,7 @@
 // HighProcessData+0x28. The next random-scene check then calls through freed memory.
 // Fix: before the check runs, clear the asker's pointer when the object's vtable is not one of the three sandbox area
 // classes. The check then uses its distance test, and the next sandbox update stores the current area again. AE calls
-// the check from two sites, SE from one (its AI step calls the conversation check instead of inlining it). Install
-// locates each call by its target inside its caller; if another plugin altered that site, that caller stays unpatched.
+// the check from two sites, SE from one (its AI step calls the conversation check instead of inlining it).
 // A freed block reused by another live area still passes the vtable check: the check tests against that other area
 // without crashing.
 

@@ -100,8 +100,6 @@ The helper has eight callers. The other five:
 - Two callers that teach a word only test the answer against -1.
 - The item card reads the spell of the answered slot. For a one-word shout it now shows the real spell's slot instead of the empty third one. On Dragon Avatar's shout the card looks the same with the fix on and off.
 
-Install compares the helper's first 48 bytes with what I expect and leaves the game alone if they differ, for instance when another plugin already hooks it.
-
 ## What else I considered
 The smallest possible patch is one byte: retarget a jump so the helper stops at any empty slot. It fixes the crash and breaks the shouts with an empty slot in front, which then get a different answer than the game gives them.
 

@@ -92,7 +92,7 @@ void UIMessageQueue::ProcessCommands(UIMessageQueue* queue)
 }
 ```
 
-Install checks the first bytes of each function and the instruction that reads the counter. If another plugin has already put a jump at an entry, I chain to it, so that plugin's code runs inside my lock. If the entry holds anything else, I patch nothing.
+If another plugin has already put a jump at either function's entry, the hook chains to it so that plugin's code runs inside the lock.
 
 ## Why the fix looks like this
 One lock around both functions means no two threads can read the same counter value, and the reset cannot interleave with an add.

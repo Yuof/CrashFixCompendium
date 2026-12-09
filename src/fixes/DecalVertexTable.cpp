@@ -5,7 +5,7 @@
 // block as decal vertex indices, and the tangent step reads and writes through them.
 // Seen with a footprint on Capital Whiterun Expansion's SurScafWalkwayNew.nif (72 triangles, 236 vertices).
 // Fix: size the table by the shape's vertex count (+0x15A instead of +0x158). One byte, in the read that feeds both
-// the allocation and the 0xFFFF fill. Install finds the read by its bytes; anything else there stays unpatched.
+// the allocation and the 0xFFFF fill.
 
 #include "fix.h"
 

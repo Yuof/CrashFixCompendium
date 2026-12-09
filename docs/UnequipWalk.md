@@ -151,8 +151,6 @@ One case passes the `entryList` check: an unequip frees a recorded `InventoryEnt
 
 The runtime cost is one small `std::vector` allocation per `UnequipAll` or `UnequipItemSlot` call, plus one scan of `entryList` per worn item.
 
-At startup, `Install` locates each `VisitWornItems` call by its target inside `UnequipAll` and `UnequipItemSlot`. If another plugin altered a call site, `Install` logs an error and leaves that caller unpatched. If neither call site matches, `Install` patches nothing.
-
 ## What else I considered
 If `VisitWornItems` read `node->next` after `visitor->Visit(entry)` instead of before, an unequip that removed the visited item itself would still fail. `RemoveItem` frees the current node too.
 

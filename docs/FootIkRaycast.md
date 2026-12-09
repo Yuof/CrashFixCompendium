@@ -107,8 +107,6 @@ CachedRaycastData* BGSFootIkRaycastInterfaceDB::GetOrAssignSlot(BGSFootIkRaycast
 }
 ```
 
-Install expects exactly one call to the resize in the constructor, with `mov edx, 50; mov rcx, rbx` in front of it. It also requires that the table does not exist yet. Otherwise it patches nothing.
-
 ## Why the fix looks like this
 I reserve the memory and leave the entry count alone. The array has 50 entries as before, so everything that walks the table costs what it always did. But its block has room for 1024, so growing never moves it, until more than 1024 characters use foot IK at the same moment. Past that point the game behaves as it does without the fix.
 

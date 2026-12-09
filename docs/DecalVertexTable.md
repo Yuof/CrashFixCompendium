@@ -78,7 +78,7 @@ One read feeds both the allocation and the fill, which is why one byte is enough
     ...                                                        // emit the polygon as a triangle fan of these numbers
 ```
 
-The byte itself: `movzx ecx, word ptr [rax+158h]` at `SkyrimSE+4AB853` becomes `[rax+15Ah]`. Install searches the start of the function for that instruction and expects exactly one, followed by the `lea` that triples the count. Anything else and it patches nothing.
+The byte itself: `movzx ecx, word ptr [rax+158h]` at `SkyrimSE+4AB853` becomes `[rax+15Ah]`.
 
 ## Why the fix looks like this
 I fixed the size and left the readers alone. Every vertex number is below the vertex count, so a table sized by the vertex count can't be overrun, and a correct table never returns an invalid number. One byte stops the bad read, the float writes, and a third thing the code does: the lookup storing a decal number into memory past the table.

@@ -4,8 +4,7 @@
 // finds no free slot grows the array by 50. A grow past the capacity reallocates the array and frees the block other
 // characters still cast through.
 // Fix: the constructor's resize(50) becomes resize(1024), then resize(50): capacity 1024, size 50. Later grows stay
-// inside that block. No per-frame cost, 56 KB of memory. Install finds the call by its target and the
-// `mov edx, 50; mov rcx, rbx` before it; anything else there stays unpatched.
+// inside that block. No per-frame cost, 56 KB of memory.
 
 #include "fix.h"
 

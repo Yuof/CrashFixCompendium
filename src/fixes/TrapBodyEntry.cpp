@@ -5,8 +5,7 @@
 // first. When a phantom (spike beds) leaves, the listener only clears its trigger list. Either way the entry stays and
 // points at freed collision.
 // Fix: after each of the listener's two callbacks, remove every entry that still points at the leaving collision, with
-// the game's own remove function. Install checks the vtable slots and the instructions that use the listener's offsets;
-// a build where they differ stays unpatched.
+// the game's own remove function.
 
 #include "fix.h"
 #include "hook.h"

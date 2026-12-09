@@ -7,9 +7,7 @@
 // update. MovementAgentPathFollowerStandard takes its lock around its update.
 // Fix: the game's own fix from 1.7.104, where the virtual follower's update takes the follower's lock for write around
 // its whole loop. The fix does the same on the builds before 1.7.104, and for the flight follower, which no build
-// locks. Install checks that the vtables point at the hooked functions (or at another plugin's slot hook), that the
-// writers take the lock at the expected offset, and the first bytes of both updates. A virtual update that takes the
-// lock itself stays as it is.
+// locks. A virtual update that takes the lock itself stays as it is.
 
 #include "fix.h"
 #include "hook.h"

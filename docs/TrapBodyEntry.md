@@ -164,7 +164,7 @@ void RemoveEntries(void* a_part, std::ptrdiff_t a_partOffset, const RE::hkpColli
     }
     auto* listener = static_cast<std::byte*>(a_part) - a_partOffset;
     if (At<std::uintptr_t>(listener, 0) != RE::VTABLE_TESTrapListener[0].address()) {
-        return;                                              // not laid out as Install checked
+        return;                                              // not a TESTrapListener
     }
 
     // every entry that still points at this collision goes, by the game's own remove function
@@ -188,16 +188,7 @@ The remove function deletes any entry it is given, also one that is not in the l
 
 The callbacks run on the thread that removes the collision, the same place where the game removes an entry itself. The fix takes no lock of its own.
 
-The cost is one walk of the listener's entry list each time a trap's collision leaves the world. The list holds one entry per trap that touches an actor.
-
-Install checks the instructions that use the listener's offsets:
-
-- the entry list at `+0x8` and the listener at `-0x10` in the body callback, and the next entry at `+0x10`
-- the phantom's collision at `+0x20` in the phantom callback
-- the collision at `+0x18` in the trap update
-- the entry list in the remove function
-
-It also checks that each vtable slot holds the game's callback, or another plugin's hook in front of it, which the fix then calls instead. On a build where one of them differs, nothing is patched. On every call, the fix checks that the listener it computed starts with the trap listener's vtable.
+The cost is one walk of the listener's entry list each time a trap's collision leaves the world. The list holds one entry per trap that touches an actor. On every call, the fix checks that the listener pointer it computed starts with `TESTrapListener`'s vtable.
 
 ## What else I considered
 Clearing the node's link after the body is removed, instead of before, would let the game's own lookup succeed for bodies. Set3D runs for every reference whose 3D goes away, so that order change reaches every removal in the game, not only traps. It also does nothing for phantoms.

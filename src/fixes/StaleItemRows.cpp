@@ -6,8 +6,7 @@
 // cards and transfers read or double-free that memory.
 // Fix: before each ProcessMessage and AdvanceMovie, compare each row's list pointers against its owner's current
 // inventory without dereferencing them. Stale rows trigger ItemList::Update, which marks the list invalid at once and
-// queues a refresh (or closes GiftMenu if its giver vanished). Install checks vtable slots 4 and 5 of all four menus
-// and patches nothing if any slot holds unexpected game code.
+// queues a refresh (or closes GiftMenu if its giver vanished).
 // Barter vendor rows come from a temporary merchant merge and are skipped, while a dead actor's dropped-weapon rows
 // pass as long as ExtraDroppedItemList holds that object.
 

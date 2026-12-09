@@ -99,16 +99,12 @@ void MovementAgentPathFollowerStandard::EnterPlayIdle(Agent* agent, void* messag
 
 With the fix, an agent in state 14 without an idle never gets as far as `case 14`. My function has already put it in state 1.
 
-Before it hooks anything, Install looks for seven instruction patterns in the game's code that use these offsets, including state 14's handler itself. If one is missing, it hooks nothing.
-
 ## Why the fix looks like this
 State 14 gets the check its neighbours have, and I put it in front of the game's `Update` so I don't have to patch the middle of a 2,400-byte function.
 
 The recovery follows the game. Its own `SetPath` discards a selected idle in exactly these three steps, under this lock. After the reset the NPC's states carry on as in normal play.
 
 The cost is one comparison per follower per update.
-
-When Install doesn't find the code it expects, it hooks nothing, and the save crashes as before.
 
 ## What else I considered
 Setting the state to 1 and nothing else also stops the crash. But the game's `SetPath` clears the idle and the state object too, and the fix does the same.

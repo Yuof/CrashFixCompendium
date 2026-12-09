@@ -145,7 +145,7 @@ Refreshing from outside a menu action has two minor interactions with open UI st
 
 One case passes `RowIsLive`: a list is freed, and before `Check` runs a new `ExtraDataList` for the same item on the same owner is allocated at the exact same address. The row then points to a live list of the right item.
 
-In an open inventory of 1,000 rows, `Check` takes under 100 microseconds per pass. `Install` verifies that slots 4 and 5 of all four menu vtables hold the expected engine functions (or another plugin's hook outside `SkyrimSE.exe`), and patches nothing if any slot differs.
+In an open inventory of 1,000 rows, `Check` takes under 100 microseconds per pass.
 
 ## What else I considered
 Guarding the readers (`ExtraDataList::GetExtraData` and `ExtraDataList_CopyInventoryExtras`) cannot distinguish a reused block from a live `ExtraDataList`, and reading a vtable or lock word to test it already touches freed memory. It also misses `InventoryChanges::RemoveItem` freeing an empty-looking freed list a second time on Take.

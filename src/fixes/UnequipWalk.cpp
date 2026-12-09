@@ -3,7 +3,7 @@
 // Cause: UnequipAll (AE 38899) and UnequipItemSlot (AE 16114) unequip items inside VisitWornItems. The walk saves the
 // next node before calling the visitor. A mod that removes another item during that unequip frees that saved node.
 // Fix: redirect both VisitWornItems calls to collect the worn entries first, then pass each entry still in entryList
-// to the game's visitor. Install locates each call by its target inside its caller and leaves altered sites unpatched.
+// to the game's visitor.
 // If a freed entry's block is reused for a new entry on the same list before its turn, the visitor receives that live
 // entry without crashing.
 

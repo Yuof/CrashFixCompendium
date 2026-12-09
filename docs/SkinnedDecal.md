@@ -109,8 +109,6 @@ bool BGSDecalManager::AddSkinnedDecal(BGSDecalManager* mgr, DecalWalk* walk)
 }
 ```
 
-Install looks for the call in `ApplyDecal` by its target and expects exactly one. Otherwise it patches nothing.
-
 ## Why the fix looks like this
 `ApplyDecal`'s call is the only way into the walk from outside. One lock around it turns "look for the node, else create and attach one" into a single step. The second hit waits a moment and then finds the first hit's node.
 
