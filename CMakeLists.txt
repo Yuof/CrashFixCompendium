@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 project(
 	CrashFixCompendium
-	VERSION 1.14.0
+	VERSION 1.15.0
 	LANGUAGES CXX
 )
 

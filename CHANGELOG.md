@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.0
 - Unequip Walk: now guards the worn-item walk itself instead of two of its callers, covering walks run by other mods
   too. Skyrim Outfit System SE Revived 0.6.0 unequips conflicting armor inside that walk on every armor equip, which
   crashed or froze when another mod removed a second item during the unequip. If another plugin already hooks the walk,
