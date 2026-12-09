@@ -29,6 +29,7 @@ DLL, each with its own on/off switch. VR is not supported.
 | `RaceMenuOverlayRoot` | RaceMenu 0.4.19.9 to 0.4.20 and 0.5.0.0-beta: a crash when adding or resetting body overlays on an actor. The overlay task runs on a job thread while the actor's 3D is still loading and searches a skeleton the game hasn't set yet |
 | `DetectionListener` | A crash when an NPC reacts to someone it detects, typically by starting a fight. The reaction adds a listener to the array the game is walking, reallocating it, and the game removes an entry at an index computed from the old buffer |
 | `RaceMenuTextureSet` | RaceMenu 0.5.0.0-beta: a crash when re-applying a TextureSet override. RaceMenu passes the texture set's `BSTextureSet` base (`+0x30`) instead of the `BGSTextureSet` form |
+| `PackFreedObject` | A crash when a plugin hands Papyrus an object the game has already freed, typically a queued hit, projectile or kill event from powerofthree's Papyrus Extender. Its queued task stores the target as a bare pointer without a reference count, and the engine can free the object before the task runs |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
