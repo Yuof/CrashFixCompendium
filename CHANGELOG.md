@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.0
 - New fix: RaceMenu Texture Set (switch `RaceMenuTextureSet`, on by default). A crash with RaceMenu 0.5.0.0-beta when
   re-applying a TextureSet override to an actor. RaceMenu passes the texture set's `BSTextureSet` base (`+0x30`)
   instead of the form to the deferred task. The fix steps the pointer back to the `BGSTextureSet` form.
