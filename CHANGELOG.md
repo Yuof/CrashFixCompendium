@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.0
 - New fix: Pack Freed Object (switch `PackFreedObject`, on by default). A crash when a plugin hands Papyrus an object
   the game has already freed, typically a hit, projectile or kill event from powerofthree's Papyrus Extender, which
   keeps the object as a bare pointer until its queued event runs. The fix checks the object's class before Papyrus
