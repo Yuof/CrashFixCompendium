@@ -62,6 +62,13 @@ target_include_directories(stale_rows_test PRIVATE src)
 target_compile_options(stale_rows_test PRIVATE /utf-8)
 add_test(NAME stale_rows COMMAND stale_rows_test)
 
+add_executable(hook_test tests/hook_test.cpp)
+target_compile_features(hook_test PRIVATE cxx_std_20)
+target_include_directories(hook_test PRIVATE src)
+target_compile_definitions(hook_test PRIVATE NOMINMAX)
+target_compile_options(hook_test PRIVATE /utf-8)
+add_test(NAME hook COMMAND hook_test)
+
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
 	add_test(NAME source COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/Tools/check_source.py")

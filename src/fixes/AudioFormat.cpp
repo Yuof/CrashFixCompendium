@@ -8,6 +8,7 @@
 // silent. The log gives its id; AudioFormatScan finds the file.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace AudioFormat
 {
@@ -82,10 +83,8 @@ namespace AudioFormat
 			return { Outcome::kFailed, "the sound open step's last call is not the expected code, nothing patched" };
 		}
 		REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_BSXAudio2GameSound[0] };
-		const auto current = *reinterpret_cast<const std::uintptr_t*>(vtbl.address() + kPrepareSlot * sizeof(void*));
-		if (current != kPrepare.address()) {
-			return { Outcome::kFailed,
-				std::format("BSXAudio2GameSound::Prepare is already replaced (by {:X}), nothing patched", current) };
+		if (!SlotIs(RE::VTABLE_BSXAudio2GameSound[0], kPrepareSlot, kPrepare)) {
+			return { Outcome::kFailed, "BSXAudio2GameSound's vtable points at other game code, nothing patched" };
 		}
 
 		g_openDone = reinterpret_cast<OpenDone_t>(kOpenDone.address());

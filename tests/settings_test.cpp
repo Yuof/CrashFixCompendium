@@ -334,19 +334,13 @@ namespace
 		CHECK(EntryJump(entry, entry + 0x100, 4).empty());  // too short for a jmp rel32
 	}
 
-	void stub_and_abs_patch_bytes()
+	void stub_bytes()
 	{
 		constexpr std::string_view head = "\x48\x8B\xC4\x53\x90";
 		std::uint8_t               stub[head.size() + kAbsJumpSize]{};
 		WriteOriginal(stub, head, 0x1000);
 		CHECK(Bytes(reinterpret_cast<std::uintptr_t>(stub), head.size()) == head);
 		CHECK(AbsJumpTarget(reinterpret_cast<std::uintptr_t>(stub + head.size())) == 0x1000 + head.size());
-
-		const auto patch = EntryPatch(16, 0x2000);
-		CHECK(patch.size() == 16);
-		CHECK(AbsJumpTarget(reinterpret_cast<std::uintptr_t>(patch.data())) == 0x2000);
-		CHECK(patch[kAbsJumpSize] == 0x90);
-		CHECK(patch[15] == 0x90);
 	}
 
 	// Windows reads "BOM + [Fixes]" as no section at all: the player's lines would be ignored while the log says active
@@ -520,7 +514,7 @@ int main()
 	rel32_target_goes_both_ways();
 	abs_jump_round_trip();
 	entry_jump_bytes();
-	stub_and_abs_patch_bytes();
+	stub_bytes();
 
 	std::error_code ec;
 	SetFileAttributesW(kCustom.c_str(), FILE_ATTRIBUTE_NORMAL);

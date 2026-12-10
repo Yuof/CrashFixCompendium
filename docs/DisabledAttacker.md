@@ -81,14 +81,14 @@ void PendingHit::Run()
 
 My function does from outside what those three lines do from inside.
 
-Install patches one build only: the released 2.0.6. It compares the DLL's build timestamp and the function's first 15 bytes, and leaves any other Precision alone. The function sits at `Precision.dll+5CA50`. The offset comes from Precision's PDB and means nothing in another build.
+Install patches one build only: the released 2.0.6. It compares the DLL's build timestamp and leaves any other Precision alone. The function sits at `Precision.dll+5CA50`. The offset comes from Precision's PDB and means nothing in another build.
 
 ## Why the fix looks like this
 A hit whose attacker is gone can no longer be applied. Dropping it is the only correct outcome, and it is what Precision would do with the check in place. Every other hit runs unchanged.
 
 The check sits in front of the whole function, so it covers both unchecked reads at once.
 
-I allocate the stub that holds the function's moved first bytes myself. SKSE's trampoline lives next to the game's executable, too far from Precision.dll for a 32-bit jump.
+The stub that holds the function's moved first bytes sits in memory I allocate close to Precision.dll. SKSE's trampoline lives next to the game's executable, too far away for a 32-bit jump.
 
 ## What else I considered
 The right place for the check is Precision itself, and the three lines above are pull request #6 on its repository. I don't install my own build of Precision, though. I want fixes as separate DLLs and other people's mods as their authors shipped them. When a Precision release has the check, this fix is no longer needed.

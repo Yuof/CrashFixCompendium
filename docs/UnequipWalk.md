@@ -158,7 +158,7 @@ Every walk enters at one address. Hooking `VisitWornItems` there guards engine c
 
 Read-only callers (`CalcArmorRating`, `GetWornMask`, `WornHasKeyword` and condition functions) observe identical entries in their original order, and visitors that stop early still break on the matching return code. Each pass adds one small `std::vector` allocation plus a linear `entryList` check per worn item. If an unequip frees a recorded `InventoryEntryData` and a newly added item reuses that exact heap address on `entryList` before its turn, the visitor receives that live entry without faulting.
 
-When another plugin already hooks the entry of `VisitWornItems`, `Install` falls back to patching its call sites in `UnequipAll` and `UnequipItemSlot` and logs that fallback. Direct calls from other plugins are then not covered.
+Another plugin can hook the entry of `VisitWornItems` first, as Inventory Lag Fix 1.2.0 does to cache the worn items during an armor rating calculation. `Install` then chains to it: `WalkThunk` takes the entry, and its call of the original walk goes to that plugin's hook.
 
 ## What it doesn't cover
 Concurrent removals from another thread remain unguarded. `InventoryChanges` has no lock on `entryList`, and `VisitWornItems` also runs on worker threads during condition checks and queued 3D updates, so another thread can still free an entry between collection and visit.

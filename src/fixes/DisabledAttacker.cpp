@@ -2,10 +2,11 @@
 // Cause: Precision queues a melee hit and runs it on a later update (PendingHit::Run). An attacker disabled or
 // unloaded in between has no AI process, and Run reads through it.
 // Fix: wrap PendingHit::Run in Precision.dll and drop a hit whose attacker has no process.
-// Upstream: https://github.com/ersh1/Precision/pull/6. Only the released 2.0.6 build gets the patch (PE timestamp and
-// the function's first bytes); any other build stays untouched.
+// Upstream: https://github.com/ersh1/Precision/pull/6. Only the released 2.0.6 build gets the patch (PE timestamp);
+// any other build stays untouched.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace DisabledAttacker
 {
@@ -14,9 +15,7 @@ namespace DisabledAttacker
 		constexpr std::uint32_t  kTimestamp = 0x6A967CB2;  // Precision.dll 2.0.6 (Nexus 72347)
 		constexpr std::uintptr_t kRun = 0x5CA50;           // PendingHit::Run (Precision.pdb)
 
-		// mov rax,rsp / mov [rax+10h],rbx / mov [rax+18h],rsi / mov [rax+20h],rdi: position-independent, so the
-		// stub can run them
-		constexpr auto kPrologue = "\x48\x8B\xC4\x48\x89\x58\x10\x48\x89\x70\x18\x48\x89\x78\x20"sv;
+		constexpr auto           kHead = "\x48\x8B\xC4\x48\x89\x58\x10"sv;  // mov rax,rsp / mov [rax+10h],rbx
 
 		struct PendingHit
 		{
@@ -24,7 +23,7 @@ namespace DisabledAttacker
 		};
 
 		using Run_t = void (*)(PendingHit*);
-		Run_t g_run = nullptr;  // the original, through the stub
+		Run_t g_run = nullptr;
 
 		std::atomic<std::uint64_t> g_skipped{ 0 };
 
@@ -59,28 +58,16 @@ namespace DisabledAttacker
 		}
 
 		const auto target = module + kRun;
-		if (Bytes(target, kPrologue.size()) != kPrologue) {
-			return { Outcome::kFailed, "PendingHit::Run's first bytes differ, nothing patched" };
+		auto*      mem = AllocNear(module, HookSize(kHead));
+		if (!mem) {
+			return { Outcome::kFailed, "no memory within jump reach of Precision.dll, nothing patched" };
 		}
-
-		// SKSE's trampoline sits near SkyrimSE.exe, out of rel32 reach of Precision.dll: absolute jumps both ways
-		const auto stubSize = kPrologue.size() + kAbsJumpSize;
-		auto*      stub =
-			static_cast<std::uint8_t*>(VirtualAlloc(nullptr, stubSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-		if (!stub) {
-			return { Outcome::kFailed, "no memory for the stub, nothing patched" };
+		const bool hooked = EntryState(target, kHead) == Entry::kHooked;
+		if (const auto why = HookEntry(target, kHead, &RunThunk, g_run, mem); !why.empty()) {
+			VirtualFree(mem, 0, MEM_RELEASE);
+			return { Outcome::kFailed, std::format("PendingHit::Run: {}, nothing patched", why) };
 		}
-		WriteOriginal(stub, kPrologue, target);
-
-		DWORD oldProtect = 0;
-		if (!VirtualProtect(stub, stubSize, PAGE_EXECUTE_READ, &oldProtect)) {
-			return { Outcome::kFailed, "could not make the stub executable, nothing patched" };
-		}
-		g_run = reinterpret_cast<Run_t>(stub);
-
-		const auto patch = EntryPatch(kPrologue.size(), reinterpret_cast<std::uintptr_t>(&RunThunk));
-		REL::safe_write(target, patch.data(), patch.size());
-		return { Outcome::kActive, "wrapped Precision 2.0.6 PendingHit::Run" };
+		return { Outcome::kActive, std::format("wrapped Precision 2.0.6 PendingHit::Run{}", ChainNote(hooked)) };
 	}
 
 	const bool kRegistered = Register({

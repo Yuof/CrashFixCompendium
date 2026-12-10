@@ -25,7 +25,7 @@ The helper walks the slots until it finds a word the player doesn't know. It ski
 R12 = 2 in the crash log is that answer, still in a register.
 
 ## The code, with the fix in
-The fix replaces the helper. Its first instructions become a 5-byte jump to my function, so none of the game's helper runs any more. Here is the helper as the game ships it (decompiled):
+The fix wraps the helper. Its first instruction becomes a 5-byte jump to my function, which calls the helper and caps its answer. Here is the helper as the game ships it (decompiled):
 
 ```c
 // TESShout, SkyrimSE+380CF0 (Address Library 23357)
@@ -47,25 +47,19 @@ int TESShout::LastKnownWord(TESShout* shout)
 }
 ```
 
-And what runs in its place (`src/fixes/ShoutEmptyWord.cpp`):
+And the function in front of it (`src/fixes/ShoutEmptyWord.cpp`):
 
 ```cpp
 std::int32_t LastKnownWord(const RE::TESShout* a_shout)
 {
     const auto& slots = a_shout->variations;
 
-    // new: the shout ends at its last real word
-    std::int32_t count = RE::TESShout::VariationIDs::kTotal;
-    while (count > 0 && !slots[count - 1].word) {
-        --count;
+    // the slot of the shout's last real word, -1 without any
+    std::int32_t last = RE::TESShout::VariationIDs::kTotal - 1;
+    while (last >= 0 && !slots[last].word) {
+        --last;
     }
-
-    // the game's walk, but only up to there
-    std::int32_t i = 0;
-    while (i < count && (!slots[i].word || slots[i].word->GetKnown())) {
-        ++i;
-    }
-    return i - 1;                                      // [known, empty, empty] -> 0
+    return std::min(g_lastKnownWord(a_shout), last);   // [known, empty, empty] -> min(2, 0) = 0
 }
 ```
 
@@ -92,7 +86,7 @@ if (last >= 0) {
 ## Why the fix looks like this
 The menu's loop is fine if the helper returns the right number, so I fixed the helper. That also covers two more places in the Magic menu with the same loop: the unlock prompt and the code that spends the dragon soul.
 
-My helper still skips an empty slot in front of a word. The game has shouts built like that ([empty, word, word], one of the dragons' frost breaths), and their result must not change.
+The cap only cuts off empty slots behind the last word. The helper still skips an empty slot in front of a word. The game has shouts built like that ([empty, word, word], one of the dragons' frost breaths), and their result must not change.
 
 The helper has eight callers. The other five:
 
@@ -103,6 +97,6 @@ The helper has eight callers. The other five:
 ## What else I considered
 The smallest possible patch is one byte: retarget a jump so the helper stops at any empty slot. It fixes the crash and breaks the shouts with an empty slot in front, which then get a different answer than the game gives them.
 
-A hook that calls the original helper and corrects its result would work, but the original computes nothing that is needed. Its result is the bug.
+Replacing the helper outright works as well, but it would cut off any other plugin that hooks the same function.
 
 Null checks in the menu's loops would mean three patches in three places for one wrong number.

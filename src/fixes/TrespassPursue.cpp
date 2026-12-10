@@ -12,6 +12,7 @@
 // Only a Pursue with exactly 4 uid slots is touched. All three callers of the builder get the patch.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace TrespassPursue
 {
@@ -20,15 +21,16 @@ namespace TrespassPursue
 		struct Caller
 		{
 			REL::RelocationID id;
-			std::size_t       span;  // at least the caller's size
+			std::size_t       span;        // at least the caller's size
+			std::size_t       atSE, atAE;  // the call
 			std::string_view  name;
 			bool              aeOnly;
 		};
 		constexpr Caller kCallers[] = {
-			{ REL::RelocationID(36420, 37414), 0x140, "trespass package for an actor"sv, false },
+			{ REL::RelocationID(36420, 37414), 0x140, 0xC4, 0xC5, "trespass package for an actor"sv, false },
 			// AE inlines the first builder here; SE's 36858 calls 36420 instead, so the patch above covers it
-			{ REL::RelocationID(0, 37882), 0x490, "trespass package (second builder)"sv, true },
-			{ REL::RelocationID(41461, 42530), 0x110, "tree rebuild by package kind"sv, false },
+			{ REL::RelocationID(0, 37882), 0x490, 0, 0x354, "trespass package (second builder)"sv, true },
+			{ REL::RelocationID(41461, 42530), 0x110, 0x50, 0x50, "tree rebuild by package kind"sv, false },
 		};
 		constexpr REL::RelocationID kBuildTree{ 28868, 29666 };
 		constexpr std::uint8_t      kBoolUid = 2, kNoDataUid = 0xFF;  // the package's data uids are 0, 1, 2
@@ -82,7 +84,8 @@ namespace TrespassPursue
 			if (caller.aeOnly && !REL::Module::IsAE()) {
 				continue;
 			}
-			const auto call = FindCall(caller.id.address(), caller.span, kBuildTree.address());
+			const auto call = FindCallOrHook(caller.id.address(), caller.span, kBuildTree.address(),
+				REL::Module::IsAE() ? caller.atAE : caller.atSE);
 			sites[i] = call.site;
 			if (!call.site) {
 				logger::error("[TrespassPursue] failed: the {} stays unpatched ({})"sv, caller.name, call.Why());
@@ -96,9 +99,10 @@ namespace TrespassPursue
 		std::string patched;
 		for (std::size_t i = 0; i < std::size(kCallers); ++i) {
 			if (sites[i]) {
+				const bool hooked = Redirected(sites[i]);
 				g_target[i] = reinterpret_cast<BuildTree_t>(SKSE::GetTrampoline().write_call<5>(sites[i], kThunks[i]));
-				patched += std::format("{}{} (+0x{:X})", patched.empty() ? "" : ", ", kCallers[i].name,
-					sites[i] - kCallers[i].id.address());
+				patched += std::format("{}{} (+0x{:X}){}", patched.empty() ? "" : ", ", kCallers[i].name,
+					sites[i] - kCallers[i].id.address(), ChainNote(hooked));
 			}
 		}
 		return { Outcome::kActive,

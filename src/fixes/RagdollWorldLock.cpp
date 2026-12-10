@@ -128,9 +128,10 @@ namespace RagdollWorldLock
 	{
 		const auto updateAfterMove = kUpdateAfterMove.address();
 		const auto phantomUpdate = kPhantomUpdate.address();
-		if (Bytes(updateAfterMove, kUpdateAfterMoveHead.size()) != kUpdateAfterMoveHead ||
-			Bytes(phantomUpdate, kPhantomUpdateHead.size()) != kPhantomUpdateHead) {
-			return { Outcome::kFailed, "a broadphase update's first bytes differ (another plugin?), nothing patched" };
+		const auto entity = EntryState(updateAfterMove, kUpdateAfterMoveHead);
+		const auto phantom = EntryState(phantomUpdate, kPhantomUpdateHead);
+		if (entity == Entry::kUnknown || phantom == Entry::kUnknown) {
+			return { Outcome::kFailed, "unexpected code at a broadphase update's entry, nothing patched" };
 		}
 		const auto runQueue = kRunQueue.address();
 		const auto bodyCall = FindCall(runQueue, kRunQueueSpan, updateAfterMove);
@@ -151,7 +152,8 @@ namespace RagdollWorldLock
 			return { Outcome::kFailed,
 				std::format("the phantom's updateBroadPhase: {}; only the entity's update takes the lock"sv, why) };
 		}
-		return { Outcome::kActive, "the two broadphase updates take the physics world lock, or queue while it is held" };
+		return { Outcome::kActive, std::format("the two broadphase updates take the physics world lock, or queue while it is "
+										   "held{}", ChainNote(entity == Entry::kHooked || phantom == Entry::kHooked)) };
 	}
 
 	const bool kRegistered = Register({

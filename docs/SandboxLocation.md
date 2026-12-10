@@ -103,7 +103,7 @@ The AI step, with the patched call:
     ...
     for (ActorHandle& handle : processLists->highActorHandles) {         // ProcessLists + 0x30, count at + 0x40
         // PATCHED: was TryStartRandomScene(&asker, &handle) (6F2913)
-        if (SandboxLocation::RandomSceneThunkAE(&asker, &handle) != 1) {
+        if (SandboxLocation::RandomSceneThunkAE<1>(&asker, &handle) != 1) {
             break;
         }
     }
@@ -114,7 +114,7 @@ The AI step, with the patched call:
     ...                                                          // the package; the sandbox update writes the area pointer
 ```
 
-The second caller, the conversation check (Address Library 39316), runs the same loop and calls `RandomSceneThunkAE` as well.
+The second caller, the conversation check (Address Library 39316), runs the same loop and calls `RandomSceneThunkAE<0>`.
 
 The fix functions (`src/fixes/SandboxLocation.cpp`):
 
@@ -137,10 +137,11 @@ void DropFreedArea(RE::Actor** a_asker)
     ...                                                          // log at 1, 10, 100, ...
 }
 
+template <std::size_t I>  // one per patched call
 std::uint32_t RandomSceneThunkAE(RE::Actor** a_asker, void* a_targetHandle)
 {
     DropFreedArea(a_asker);
-    return reinterpret_cast<RandomSceneAE_t>(g_randomScene)(a_asker, a_targetHandle);
+    return reinterpret_cast<RandomSceneAE_t>(g_randomScene[I])(a_asker, a_targetHandle);  // what this call reached before
 }
 ```
 

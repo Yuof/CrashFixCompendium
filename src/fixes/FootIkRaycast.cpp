@@ -7,12 +7,14 @@
 // inside that block. No per-frame cost, 56 KB of memory.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace FootIkRaycast
 {
 	namespace
 	{
-		constexpr REL::RelocationID kCreate{ 31978, 32736 };       // the resize(50) call: SE +0x110, AE +0x109
+		constexpr REL::RelocationID kCreate{ 31978, 32736 };
+		constexpr std::size_t       kAtSE = 0x110, kAtAE = 0x109;  // the resize(50) call
 		constexpr std::size_t       kSpan = 0x140;                 // at least the function's size (SE 0x130, AE 0x13A)
 		constexpr REL::RelocationID kResize{ 32017, 32769 };       // BSTArray<CachedRaycastData>::resize (element 0x38)
 		constexpr REL::RelocationID kSingleton{ 520993, 407511 };  // the pointer the foot-IK lookup reads, written last
@@ -58,7 +60,7 @@ namespace FootIkRaycast
 		}
 
 		const auto start = kCreate.address();
-		const auto call = FindCall(start, kSpan, kResize.address());
+		const auto call = FindCallOrHook(start, kSpan, kResize.address(), REL::Module::IsAE() ? kAtAE : kAtSE);
 		if (!call.site) {
 			return { Outcome::kFailed, std::format("{}, nothing patched", call.Why()) };
 		}
@@ -66,10 +68,11 @@ namespace FootIkRaycast
 			return { Outcome::kFailed, "the resize is not resize(50) on the table's array, nothing patched" };
 		}
 
+		const bool hooked = Redirected(call.site);
 		g_resize = reinterpret_cast<Resize_t>(SKSE::GetTrampoline().write_call<5>(call.site, ResizeThunk));
 		return { Outcome::kActive,
-			std::format("patched the foot-IK raycast table's resize(50) (+0x{:X}): room for {} entries",
-				call.site - start, kReserve) };
+			std::format("patched the foot-IK raycast table's resize(50) (+0x{:X}){}: room for {} entries",
+				call.site - start, ChainNote(hooked), kReserve) };
 	}
 
 	const bool kRegistered = Register({

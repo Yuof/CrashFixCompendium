@@ -12,6 +12,7 @@
 // without crashing.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace SandboxLocation
 {
@@ -20,14 +21,15 @@ namespace SandboxLocation
 		struct Caller
 		{
 			REL::RelocationID id;
-			std::size_t       span;  // at least the caller's size
+			std::size_t       span;        // at least the caller's size
+			std::size_t       atSE, atAE;  // the call
 			std::string_view  name;
 			bool              aeOnly;
 		};
 		constexpr Caller kCallers[] = {
-			{ REL::RelocationID(38337, 39316), 0x140, "conversation check"sv, false },
+			{ REL::RelocationID(38337, 39316), 0x140, 0xCB, 0xF0, "conversation check"sv, false },
 			// AE inlines the conversation check here; SE's 38606 calls 38337, so the patch above covers it
-			{ REL::RelocationID(0, 39637), 0x2210, "package step"sv, true },
+			{ REL::RelocationID(0, 39637), 0x2210, 0, 0x873, "package step"sv, true },
 		};
 		// AE: (asker, one target handle), called once per target. SE: (the target handle array, asker), loops internally.
 		constexpr REL::RelocationID kRandomScene{ 38668, 39736 };
@@ -35,7 +37,7 @@ namespace SandboxLocation
 
 		using RandomSceneAE_t = std::uint32_t (*)(RE::Actor**, void*);
 		using RandomSceneSE_t = std::uint32_t (*)(void*, RE::Actor**);
-		std::uintptr_t g_randomScene = 0;
+		std::uintptr_t g_randomScene[std::size(kCallers)] = {};  // what each call reached before
 		std::uintptr_t g_areaVtables[3] = {};
 
 		std::atomic<std::uint64_t> g_dropped{ 0 };
@@ -80,17 +82,21 @@ namespace SandboxLocation
 			}
 		}
 
+		template <std::size_t I>
 		std::uint32_t RandomSceneThunkAE(RE::Actor** a_asker, void* a_targetHandle)
 		{
 			DropFreedArea(a_asker);
-			return reinterpret_cast<RandomSceneAE_t>(g_randomScene)(a_asker, a_targetHandle);
+			return reinterpret_cast<RandomSceneAE_t>(g_randomScene[I])(a_asker, a_targetHandle);
 		}
 
-		std::uint32_t RandomSceneThunkSE(void* a_targetHandles, RE::Actor** a_asker)
+		std::uint32_t RandomSceneThunkSE(void* a_targetHandles, RE::Actor** a_asker)  // SE only has the first call
 		{
 			DropFreedArea(a_asker);
-			return reinterpret_cast<RandomSceneSE_t>(g_randomScene)(a_targetHandles, a_asker);
+			return reinterpret_cast<RandomSceneSE_t>(g_randomScene[0])(a_targetHandles, a_asker);
 		}
+
+		constexpr RandomSceneAE_t kThunksAE[] = { RandomSceneThunkAE<0>, RandomSceneThunkAE<1> };
+		static_assert(std::size(kThunksAE) == std::size(kCallers));
 	}
 
 	Result Install()
@@ -106,7 +112,8 @@ namespace SandboxLocation
 			if (caller.aeOnly && !REL::Module::IsAE()) {
 				continue;
 			}
-			const auto call = FindCall(caller.id.address(), caller.span, target);
+			const auto call = FindCallOrHook(caller.id.address(), caller.span, target,
+				REL::Module::IsAE() ? caller.atAE : caller.atSE);
 			sites[i] = call.site;
 			if (!call.site) {
 				logger::error("[SandboxLocation] failed: the {} stays unpatched ({})"sv, caller.name, call.Why());
@@ -116,16 +123,16 @@ namespace SandboxLocation
 			return { Outcome::kFailed, "no call of the random-scene check as expected, nothing patched" };
 		}
 
-		g_randomScene = target;
-		const auto thunk = REL::Module::IsAE() ? reinterpret_cast<std::uintptr_t>(&RandomSceneThunkAE) :
-		                                         reinterpret_cast<std::uintptr_t>(&RandomSceneThunkSE);
 		std::string patched;
 		std::size_t patchedCount = 0;
 		for (std::size_t i = 0; i < std::size(kCallers); ++i) {
 			if (sites[i]) {
-				SKSE::GetTrampoline().write_call<5>(sites[i], thunk);
-				patched += std::format("{}{} (+0x{:X})", patched.empty() ? "" : ", ", kCallers[i].name,
-					sites[i] - kCallers[i].id.address());
+				const bool hooked = Redirected(sites[i]);
+				const auto thunk = REL::Module::IsAE() ? reinterpret_cast<std::uintptr_t>(kThunksAE[i]) :
+				                                         reinterpret_cast<std::uintptr_t>(&RandomSceneThunkSE);
+				g_randomScene[i] = SKSE::GetTrampoline().write_call<5>(sites[i], thunk);
+				patched += std::format("{}{} (+0x{:X}){}", patched.empty() ? "" : ", ", kCallers[i].name,
+					sites[i] - kCallers[i].id.address(), ChainNote(hooked));
 				++patchedCount;
 			}
 		}

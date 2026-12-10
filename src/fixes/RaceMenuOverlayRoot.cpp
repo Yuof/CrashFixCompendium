@@ -12,6 +12,7 @@
 // or first AddOverlays during a 3D load) get none until their next armor attach or 3D reload.
 
 #include "fix.h"
+#include "hook.h"
 
 #include <charconv>
 
@@ -90,10 +91,11 @@ namespace RaceMenuOverlayRoot
 			return out;
 		}
 
-		// The last copy of the pattern in skee64.dll's code sections (0 if none); a_count = how many
-		std::uintptr_t Find(std::uintptr_t a_base, std::string_view a_pattern, int& a_count)
+		// The last copy of the pattern in skee64.dll's code sections (0 if none); a_count = how many. The entry bytes
+		// (a_site.moved) may also be another plugin's jump.
+		std::uintptr_t Find(std::uintptr_t a_base, const Site& a_site, int& a_count)
 		{
-			const auto  pattern = Parse(a_pattern);
+			const auto  pattern = Parse(a_site.pattern);
 			const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(
 				a_base + reinterpret_cast<const IMAGE_DOS_HEADER*>(a_base)->e_lfanew);
 			const auto*    section = IMAGE_FIRST_SECTION(nt);
@@ -105,43 +107,21 @@ namespace RaceMenuOverlayRoot
 				const auto* code = reinterpret_cast<const std::uint8_t*>(a_base + section->VirtualAddress);
 				const auto  size = static_cast<std::size_t>(section->Misc.VirtualSize);
 				for (std::size_t i = 0; i + pattern.size() <= size; ++i) {
-					std::size_t k = 0;
+					std::size_t k = a_site.moved;
 					while (k < pattern.size() && (pattern[k] < 0 || code[i + k] == pattern[k])) {
 						++k;
 					}
-					if (k == pattern.size()) {
-						found = reinterpret_cast<std::uintptr_t>(code + i);
+					if (k != pattern.size()) {
+						continue;
+					}
+					const auto at = reinterpret_cast<std::uintptr_t>(code + i);
+					if (std::equal(code + i, code + i + a_site.moved, pattern.begin()) || JumpTarget(at)) {
+						found = at;
 						++a_count;
 					}
 				}
 			}
 			return found;
-		}
-
-		// Executable memory within rel32 reach of a_near (a_near - 2 GB .. a_near), searched downward, or nullptr.
-		// Not SKSE's trampoline: that one sits next to SkyrimSE.exe, out of a jump's reach from skee64.dll.
-		std::uint8_t* AllocNear(std::uintptr_t a_near, std::size_t a_size)
-		{
-			SYSTEM_INFO info{};
-			GetSystemInfo(&info);
-			const std::uintptr_t gran = info.dwAllocationGranularity;
-			const std::uintptr_t low = a_near > 0x7FF00000 ? a_near - 0x7FF00000 : gran;
-			for (std::uintptr_t at = (a_near & ~(gran - 1)) - gran; at > low; at -= gran) {
-				MEMORY_BASIC_INFORMATION mbi{};
-				if (!VirtualQuery(reinterpret_cast<void*>(at), &mbi, sizeof(mbi))) {
-					break;
-				}
-				if (mbi.State != MEM_FREE) {  // on below this allocation (the loop steps one granule down from its base)
-					if (const auto base = reinterpret_cast<std::uintptr_t>(mbi.AllocationBase); base && base < at) {
-						at = base & ~(gran - 1);
-					}
-					continue;
-				}
-				if (auto* p = VirtualAlloc(reinterpret_cast<void*>(at), a_size, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE)) {
-					return static_cast<std::uint8_t*>(p);
-				}
-			}
-			return nullptr;
 		}
 
 		template <std::size_t N>
@@ -164,14 +144,19 @@ namespace RaceMenuOverlayRoot
 		constexpr std::uint8_t kSkipHead[]{ 0x48, 0x83, 0xEC, 0x28, 0x48, 0xB8 };        // sub rsp,28h / mov rax,imm64
 		constexpr std::uint8_t kSkipTail[]{ 0xFF, 0xD0, 0x48, 0x83, 0xC4, 0x28, 0xC3 };  // call rax / add rsp,28h / ret
 
-		// The entry becomes `jmp stub` (+ NOPs to the moved size). The stub runs the moved entry bytes and jumps back
-		// when the skeleton is set, else counts the skip and returns before the function has done anything.
+		// The entry becomes `jmp stub` (+ NOPs to the moved size). When the skeleton is set, the stub runs the moved entry
+		// bytes and jumps back, or goes on to the plugin that had hooked the entry. Else it counts the skip and returns
+		// before the function has done anything.
 		std::size_t Emit(std::uint8_t* a_stub, std::uintptr_t a_entry, const Site& a_site)
 		{
 			std::size_t n = a_site.reset ? Put(a_stub, kLoadReset) : Put(a_stub, kLoadCallback);
 			n += Put(a_stub + n, kTest);
 			a_stub[n++] = static_cast<std::uint8_t>(a_site.moved + kAbsJumpSize);
-			WriteOriginal(a_stub + n, Bytes(a_entry, a_site.moved), a_entry);
+			if (const auto hook = JumpTarget(a_entry)) {
+				AbsJump(a_stub + n, hook);
+			} else {
+				WriteOriginal(a_stub + n, Bytes(a_entry, a_site.moved), a_entry);
+			}
 			n += a_site.moved + kAbsJumpSize;
 			n += Put(a_stub + n, kSkipHead);
 			n += Put64(a_stub + n, reinterpret_cast<std::uintptr_t>(a_site.reset ? &OnSkipReset : &OnSkipOverlay));
@@ -191,8 +176,8 @@ namespace RaceMenuOverlayRoot
 		std::uintptr_t at04[2]{}, at05[2]{};
 		int            count04[2]{}, count05[2]{};
 		for (int i = 0; i < 2; ++i) {
-			at04[i] = Find(module, sites04[i]->pattern, count04[i]);
-			at05[i] = Find(module, sites05[i]->pattern, count05[i]);
+			at04[i] = Find(module, *sites04[i], count04[i]);
+			at05[i] = Find(module, *sites05[i], count05[i]);
 		}
 		const bool is04 = count04[0] == 1 && count04[1] == 1 && !count05[0] && !count05[1];
 		const bool is05 = count05[0] == 1 && count05[1] == 1 && !count04[0] && !count04[1];
@@ -214,9 +199,10 @@ namespace RaceMenuOverlayRoot
 		const auto    used = Emit(stubs[0], at[0], *sites[0]);
 		stubs[1] = stub + ((used + 15) & ~std::size_t{ 15 });
 		const auto used2 = Emit(stubs[1], at[1], *sites[1]);
+		const bool hooked[2]{ JumpTarget(at[0]) != 0, JumpTarget(at[1]) != 0 };
 		const std::vector<std::uint8_t> jumps[2]{
-			EntryJump(at[0], reinterpret_cast<std::uintptr_t>(stubs[0]), sites[0]->moved),
-			EntryJump(at[1], reinterpret_cast<std::uintptr_t>(stubs[1]), sites[1]->moved),
+			EntryJump(at[0], reinterpret_cast<std::uintptr_t>(stubs[0]), hooked[0] ? kEntryJumpSize : sites[0]->moved),
+			EntryJump(at[1], reinterpret_cast<std::uintptr_t>(stubs[1]), hooked[1] ? kEntryJumpSize : sites[1]->moved),
 		};
 		if (jumps[0].empty() || jumps[1].empty()) {
 			VirtualFree(stub, 0, MEM_RELEASE);
@@ -226,8 +212,8 @@ namespace RaceMenuOverlayRoot
 		for (int i = 0; i < 2; ++i) {
 			REL::safe_write(at[i], jumps[i].data(), jumps[i].size());
 		}
-		return { Outcome::kActive, std::format("RaceMenu {} overlay callback and ResetOverlay patched at skee64.dll+{:X} and +{:X}",
-									   is04 ? "0.4.x" : "0.5.0", at[0] - module, at[1] - module) };
+		return { Outcome::kActive, std::format("RaceMenu {} overlay callback and ResetOverlay patched at skee64.dll+{:X} and +{:X}{}",
+									   is04 ? "0.4.x" : "0.5.0", at[0] - module, at[1] - module, ChainNote(hooked[0] || hooked[1])) };
 	}
 
 	const bool kRegistered = Register({

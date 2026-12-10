@@ -9,6 +9,7 @@
 // an unknown lock order can delay a decal but never hang the game.
 
 #include "fix.h"
+#include "hook.h"
 
 namespace SkinnedDecal
 {
@@ -16,11 +17,12 @@ namespace SkinnedDecal
 	{
 		constexpr REL::RelocationID kCaller{ 15029, 15203 };  // BGSDecalManager::ApplyDecal
 		constexpr REL::RelocationID kTarget{ 15060, 15234 };  // the attach-node walk over the hit object
-		constexpr std::size_t       kSpan = 0x14D;            // ApplyDecal's size; the call sits at +0x12A on SE and AE
+		constexpr std::size_t       kSpan = 0x14D;            // ApplyDecal's size
+		constexpr std::size_t       kAt = 0x12A;              // the call, on SE and AE
 		constexpr auto              kMaxWait = 100ms;
 
 		using Target_t = std::uint64_t (*)(void*, void*);
-		Target_t g_target = nullptr;  // what the call reached before: another plugin may hook it too
+		Target_t g_target = nullptr;  // what the call reached before
 
 		std::recursive_timed_mutex g_lock;  // recursive: the walk can re-enter on the same thread
 		std::atomic<std::uint64_t> g_timeouts{ 0 };
@@ -41,16 +43,17 @@ namespace SkinnedDecal
 	Result Install()
 	{
 		const auto start = kCaller.address();
-		const auto call = FindCall(start, kSpan, kTarget.address());
+		const auto call = FindCallOrHook(start, kSpan, kTarget.address(), kAt);
 		if (!call.site) {
 			return { Outcome::kFailed, std::format("{}, nothing patched", call.Why()) };
 		}
 
+		const bool hooked = Redirected(call.site);
 		g_target = reinterpret_cast<Target_t>(SKSE::GetTrampoline().write_call<5>(call.site, TargetThunk));
 		return { Outcome::kActive,
-			std::format("patched ApplyDecal's call of the attach-node walk (+0x{:X}): "
+			std::format("patched ApplyDecal's call of the attach-node walk (+0x{:X}){}: "
 						"skinned decal nodes are created under one lock",
-				call.site - start) };
+				call.site - start, ChainNote(hooked)) };
 	}
 
 	const bool kRegistered = Register({

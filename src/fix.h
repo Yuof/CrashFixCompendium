@@ -103,16 +103,6 @@ inline std::vector<std::uint8_t> EntryJump(std::uintptr_t a_entry, std::uintptr_
 	return patch;
 }
 
-// The same with a 14-byte jmp [rip] to a_to, which reaches any address. Only for code outside SkyrimSE.exe that no
-// other plugin hooks (Precision's PendingHit::Run): a plugin that later hooks the entry with a 5-byte jump and resumes
-// at entry+5 would land inside this one.
-inline std::vector<std::uint8_t> EntryPatch(std::size_t a_size, std::uintptr_t a_to)
-{
-	std::vector<std::uint8_t> patch(a_size, 0x90);
-	AbsJump(patch.data(), a_to);
-	return patch;
-}
-
 enum class Outcome
 {
 	kActive,

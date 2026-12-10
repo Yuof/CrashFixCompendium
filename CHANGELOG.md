@@ -5,12 +5,14 @@
   the game has already freed, typically a hit, projectile or kill event from powerofthree's Papyrus Extender, which
   keeps the object as a bare pointer until its queued event runs. The fix checks the object's class before Papyrus
   gets it. A freed object arrives with nothing bound, as a deleted reference does.
+- Fixes now work together with other plugins that hook the same function or call. The fix runs first and passes on
+  to the other plugin. Before, most of these fixes turned themselves off in that case. Detection Listener and Nif
+  String Index replace their function and still turn themselves off.
 
 ## 1.15.0
 - Unequip Walk: now guards the worn-item walk itself instead of two of its callers, covering walks run by other mods
   too. Skyrim Outfit System SE Revived 0.6.0 unequips conflicting armor inside that walk on every armor equip, which
-  crashed or froze when another mod removed a second item during the unequip. If another plugin already hooks the walk,
-  the fix falls back to its two call-site patches.
+  crashed or froze when another mod removed a second item during the unequip.
 
 ## 1.14.0
 - New fix: RaceMenu Texture Set (switch `RaceMenuTextureSet`, on by default). A crash with RaceMenu 0.5.0.0-beta when

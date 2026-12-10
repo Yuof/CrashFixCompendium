@@ -97,25 +97,26 @@ namespace PathFollowerRace
 			return { Outcome::kFailed, "a path writer takes its lock at another offset than expected, nothing patched" };
 		}
 		const auto virtualLocks = Bytes(kVirtualUpdate.address(), 0x40).find(kLockingUpdate) != std::string_view::npos;
-		if ((!virtualLocks && Bytes(kVirtualUpdate.address(), kVirtualUpdateHead.size()) != kVirtualUpdateHead) ||
-			Bytes(kFlightUpdate.address(), kFlightUpdateHead.size()) != kFlightUpdateHead) {
-			return { Outcome::kFailed, "a follower's update does not start with the expected instructions (another plugin?), "
-									   "nothing patched" };
+		const auto flightEntry = EntryState(kFlightUpdate.address(), kFlightUpdateHead);
+		const auto virtualEntry = EntryState(kVirtualUpdate.address(), kVirtualUpdateHead);
+		if (flightEntry == Entry::kUnknown || (!virtualLocks && virtualEntry == Entry::kUnknown)) {
+			return { Outcome::kFailed, "unexpected code at a follower's update, nothing patched" };
 		}
 		if (const auto why = HookEntry(kFlightUpdate.address(), kFlightUpdateHead, &FlightUpdate, g_flightUpdate);
 			!why.empty()) {
 			return { Outcome::kFailed, std::format("the flight follower's update: {}, nothing patched"sv, why) };
 		}
 		if (virtualLocks) {
-			return { Outcome::kActive, "the flight follower's update takes its lock; this game's virtual follower already "
-									   "locks its own" };
+			return { Outcome::kActive, std::format("the flight follower's update takes its lock{}; this game's virtual "
+											   "follower already locks its own", ChainNote(flightEntry == Entry::kHooked)) };
 		}
 		if (const auto why = HookEntry(kVirtualUpdate.address(), kVirtualUpdateHead, &VirtualUpdate, g_virtualUpdate);
 			!why.empty()) {
 			return { Outcome::kFailed,
 				std::format("the virtual follower's update: {}; only the flight follower's update takes its lock"sv, why) };
 		}
-		return { Outcome::kActive, "the virtual and the flight follower's updates take the follower's lock" };
+		return { Outcome::kActive, std::format("the virtual and the flight follower's updates take the follower's lock{}",
+									   ChainNote(flightEntry == Entry::kHooked || virtualEntry == Entry::kHooked)) };
 	}
 
 	const bool kRegistered = Register({

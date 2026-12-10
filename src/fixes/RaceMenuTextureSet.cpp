@@ -42,14 +42,12 @@ namespace RaceMenuTextureSet
 	{
 		const auto fn = kQueue.address();
 		const auto head = REL::Module::IsAE() ? kHeadAE : kHeadSE;
-		if (Bytes(fn, head.size()) != head) {
-			return { Outcome::kFailed, "the set-texture-set queue function does not start with the game's code (another plugin's patch?), nothing patched" };
-		}
+		const bool hooked = EntryState(fn, head) == Entry::kHooked;
 		g_baseVtable = RE::VTABLE_BGSTextureSet[1].address();
 		if (const auto why = HookEntry(fn, head, &Queue, g_queue); !why.empty()) {
 			return { Outcome::kFailed, std::format("set-texture-set queue: {}, nothing patched", why) };
 		}
-		return { Outcome::kActive, "hooked the set-texture-set queue" };
+		return { Outcome::kActive, std::format("hooked the set-texture-set queue{}", ChainNote(hooked)) };
 	}
 
 	const bool kRegistered = Register({
