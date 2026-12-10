@@ -136,6 +136,10 @@ struct Collector : Visitor
 // Every call of VisitWornItems lands here
 void WalkThunk(RE::InventoryChanges* a_changes, Visitor* a_visitor)
 {
+    if (...) {                                                   // a visitor of the engine that only reads
+        g_visitWornItems(a_changes, a_visitor);
+        return;
+    }
     Collector worn;
     g_visitWornItems(a_changes, &worn);                          // the game's walk and filter, with nothing changing entryList
     for (auto* entry : worn.entries) {
@@ -156,7 +160,9 @@ Every walk enters at one address. Hooking `VisitWornItems` there guards engine c
 
 `WalkThunk` first invokes the original `VisitWornItems` with `Collector`, reusing the engine's worn-state and form-type filter while `entryList` cannot mutate. It then re-checks each recorded `InventoryEntryData` pointer in `entryList` before forwarding it through `a_visitor->Visit(entry)`, skipping entries deleted during an earlier visit and preserving vtable hooks on the caller's visitor.
 
-Read-only callers (`CalcArmorRating`, `GetWornMask`, `WornHasKeyword` and condition functions) observe identical entries in their original order, and visitors that stop early still break on the matching return code. Each pass adds one small `std::vector` allocation plus a linear `entryList` check per worn item. If an unequip frees a recorded `InventoryEntryData` and a newly added item reuses that exact heap address on `entryList` before its turn, the visitor receives that live entry without faulting.
+Eight of the engine's visitors only read and run often: the armor rating, `GetWornMask`, `WornHasKeyword`, the keyword count, the clothing value, the warmth rating and two more. `WalkThunk` recognizes them by their vtable and hands them straight to the original walk. With armor perks that test worn keywords, the inventory menu starts such walks for every row, and an `entryList` search per worn item would add seconds to opening a very large inventory.
+
+Every other visitor, including all visitors of other plugins, takes the guarded path. Each guarded pass adds one small `std::vector` allocation plus a linear `entryList` check per worn item. Visitors that stop early still break on the matching return code. If an unequip frees a recorded `InventoryEntryData` and a newly added item reuses that exact heap address on `entryList` before its turn, the visitor receives that live entry without faulting.
 
 Another plugin can hook the entry of `VisitWornItems` first, as Inventory Lag Fix 1.2.0 does to cache the worn items during an armor rating calculation. `Install` then chains to it: `WalkThunk` takes the entry, and its call of the original walk goes to that plugin's hook.
 
@@ -164,7 +170,7 @@ Another plugin can hook the entry of `VisitWornItems` first, as Inventory Lag Fi
 Concurrent removals from another thread remain unguarded. `InventoryChanges` has no lock on `entryList`, and `VisitWornItems` also runs on worker threads during condition checks and queued 3D updates, so another thread can still free an entry between collection and visit.
 
 ## What else I considered
-Patching only the `VisitWornItems` call sites inside `UnequipAll` and `UnequipItemSlot` avoids the vector allocation and list check on read-only calls, which is what 1.10.0 did. That leaves every plugin that unequips from inside its own `VisitWornItems` call exposed, including Outfit System on every armor equip.
+Patching only the `VisitWornItems` call sites inside `UnequipAll` and `UnequipItemSlot` is what 1.10.0 did. That leaves every plugin that unequips from inside its own `VisitWornItems` call exposed, including Outfit System on every armor equip.
 
 Changing Outfit System's `FixEquipConflictCheck` to collect conflicting armor pieces first and unequip them after `VisitWornItems` returns would fix that mod at the source, while leaving any other plugin with a similar visitor unguarded.
 

@@ -5,7 +5,8 @@
 // (AE 16114) and plugins such as Skyrim Outfit System SE Revived 0.6.0 (on every armor equip) unequip items inside
 // that callback. If a mod removes another item during the unequip, the walk's next step reads freed memory.
 // Fix: hook VisitWornItems to collect the worn entries first, then forward each entry still in entryList to the
-// caller's visitor. Concurrent removals on another thread are not covered.
+// caller's visitor. The game's visitors that only read go straight to the game's walk. Concurrent removals on another
+// thread are not covered.
 
 #include "fix.h"
 #include "hook.h"
@@ -16,6 +17,20 @@ namespace UnequipWalk
 	{
 		constexpr REL::RelocationID kVisitWornItems{ 15856, 16096 };
 		constexpr auto              kHead = "\x48\x89\x5C\x24\x10"sv;  // mov [rsp+10h], rbx (SE and AE)
+
+		// The vtables of the game's visitors that only read. The inventory menu runs them for every row (armor perks that
+		// test worn keywords), and searching a big inventory again for each worn item takes seconds there.
+		constexpr REL::RelocationID kReaders[]{
+			REL::RelocationID(232779, 188607),  // CountObjectsWithKeywordFunctor
+			REL::RelocationID(232791, 188625),  // GetWornMaskVisitor
+			REL::RelocationID(232793, 188629),  // WornHasKeywordVisitor
+			REL::RelocationID(241892, 195854),  // ShouldRunDefaultWornVisitor
+			REL::RelocationID(244421, 196995),  // WarmthCalcFunc
+			REL::RelocationID(261357, 207867),  // UpdateArmorWornVisitor
+			REL::RelocationID(261408, 207908),  // ArmorRatingVisitor
+			REL::RelocationID(261409, 207910),  // GetClothingValueVisitor
+		};
+		std::uintptr_t g_readers[std::size(kReaders)]{};
 
 		using Visitor = RE::InventoryChanges::IItemChangeVisitor;
 		using Walk_t = void (*)(RE::InventoryChanges*, Visitor*);
@@ -36,6 +51,10 @@ namespace UnequipWalk
 
 		void WalkThunk(RE::InventoryChanges* a_changes, Visitor* a_visitor)
 		{
+			if (std::ranges::find(g_readers, *reinterpret_cast<const std::uintptr_t*>(a_visitor)) != std::end(g_readers)) {
+				g_visitWornItems(a_changes, a_visitor);
+				return;
+			}
 			Collector worn;
 			g_visitWornItems(a_changes, &worn);
 			for (auto* entry : worn.entries) {
@@ -58,12 +77,13 @@ namespace UnequipWalk
 	Result Install()
 	{
 		const auto target = kVisitWornItems.address();
+		std::ranges::transform(kReaders, g_readers, [](const auto& a_id) { return a_id.address(); });
 		const bool hooked = EntryState(target, kHead) == Entry::kHooked;
 		if (const auto why = HookEntry(target, kHead, &WalkThunk, g_visitWornItems); !why.empty()) {
 			return { Outcome::kFailed, std::format("VisitWornItems: {}, nothing patched", why) };
 		}
-		return { Outcome::kActive, std::format("hooked VisitWornItems{}: every caller's walk collects the worn entries "
-										   "first", ChainNote(hooked)) };
+		return { Outcome::kActive, std::format("hooked VisitWornItems{}: a walk that can unequip collects the worn "
+										   "entries first", ChainNote(hooked)) };
 	}
 
 	const bool kRegistered = Register({
