@@ -13,7 +13,7 @@ namespace RaceMenuTextureSet
 {
 	namespace
 	{
-		constexpr REL::RelocationID kQueue{ 36012, 36987 };       // queues task 0x61: a texture set onto a geometry
+		constexpr REL::VariantID kQueue{ 36012, 36987, 0x5CF190 };       // queues task 0x61: a texture set onto a geometry
 		constexpr auto              kHeadSE = "\x40\x53\x48\x81\xEC\xB0\x00\x00\x00"sv;  // push rbx, sub rsp, 0B0h
 		constexpr auto              kHeadAE = "\x48\x81\xEC\xA8\x00\x00\x00"sv;          // sub rsp, 0A8h
 		constexpr std::size_t       kBase = 0x30;  // BGSTextureSet's BSTextureSet base

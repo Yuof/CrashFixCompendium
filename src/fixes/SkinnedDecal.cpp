@@ -15,8 +15,8 @@ namespace SkinnedDecal
 {
 	namespace
 	{
-		constexpr REL::RelocationID kCaller{ 15029, 15203 };  // BGSDecalManager::ApplyDecal
-		constexpr REL::RelocationID kTarget{ 15060, 15234 };  // the attach-node walk over the hit object
+		constexpr REL::VariantID kCaller{ 15029, 15203, 0x1BD040 };  // BGSDecalManager::ApplyDecal
+		constexpr REL::VariantID kTarget{ 15060, 15234, 0x1BFB20 };  // the attach-node walk over the hit object
 		constexpr std::size_t       kSpan = 0x14D;            // ApplyDecal's size
 		constexpr std::size_t       kAt = 0x12A;              // the call, on SE and AE
 		constexpr auto              kMaxWait = 100ms;

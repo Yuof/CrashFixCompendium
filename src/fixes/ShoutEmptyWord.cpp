@@ -12,7 +12,7 @@ namespace ShoutEmptyWord
 {
 	namespace
 	{
-		constexpr REL::RelocationID kLastKnownWord{ 22900, 23357 };
+		constexpr REL::VariantID kLastKnownWord{ 22900, 23357, 0x339360 };
 		constexpr auto              kHead = "\x48\x89\x5C\x24\x08"sv;  // mov [rsp+8],rbx (SE and AE)
 
 		using LastKnownWord_t = std::int32_t (*)(const RE::TESShout*);

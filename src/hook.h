@@ -150,7 +150,7 @@ inline bool InGame(std::uintptr_t a_at)
 
 // The slot holds the function, or another plugin's hook of the slot (outside SkyrimSE.exe) that calls on into it.
 // A fix that hooks the function's entry, or chains behind the slot's current value, works with such a hook in front.
-inline bool SlotIs(const REL::VariantID& a_vtable, std::size_t a_slot, const REL::RelocationID& a_fn)
+inline bool SlotIs(const REL::VariantID& a_vtable, std::size_t a_slot, const REL::VariantID& a_fn)
 {
 	const auto at = Slot(a_vtable, a_slot);
 	return at == a_fn.address() || !InGame(at);

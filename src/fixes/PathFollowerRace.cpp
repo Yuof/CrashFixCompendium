@@ -18,15 +18,15 @@ namespace PathFollowerRace
 	{
 		// MovementAgentPathFollowerVirtual: IMovementPlannerAgent at +0x18, IMovementPathManagerAgent at +0x20,
 		// IMovementSetPathFollowing at +0x30, the lock at +0x38
-		constexpr REL::RelocationID kVirtualUpdate{ 90053, 92541 };        // planner slot 3
-		constexpr REL::RelocationID kVirtualSetPath{ 90054, 92542 };       // path manager slot 2
-		constexpr REL::RelocationID kVirtualClearPath{ 90057, 92545 };     // path manager slot 6
-		constexpr REL::RelocationID kVirtualSetFollowing{ 90065, 92553 };  // set path following slot 1
+		constexpr REL::VariantID kVirtualUpdate{ 90053, 92541, 0x1171950 };        // planner slot 3
+		constexpr REL::VariantID kVirtualSetPath{ 90054, 92542, 0x11719C0 };       // path manager slot 2
+		constexpr REL::VariantID kVirtualClearPath{ 90057, 92545, 0x1171BB0 };     // path manager slot 6
+		constexpr REL::VariantID kVirtualSetFollowing{ 90065, 92553, 0x1171DC0 };  // set path following slot 1
 		// MovementAgentPathFollowerFlight: the planner's slot 3 is a stub that jumps to the update with the object;
 		// IMovementPathManagerAgent at +0x20, the lock at +0xA0
-		constexpr REL::RelocationID kFlightUpdate{ 90024, 92509 };
-		constexpr REL::RelocationID kFlightSetPath{ 90008, 92493 };
-		constexpr REL::RelocationID kFlightClearPath{ 90010, 92495 };
+		constexpr REL::VariantID kFlightUpdate{ 90024, 92509, 0x1170CE0 };
+		constexpr REL::VariantID kFlightSetPath{ 90008, 92493, 0x116FDB0 };
+		constexpr REL::VariantID kFlightClearPath{ 90010, 92495, 0x116FFF0 };
 
 		constexpr std::ptrdiff_t kVirtualLock = 0x20;  // from the planner interface the update gets (+0x38 in the object)
 		constexpr std::ptrdiff_t kFlightLock = 0xA0;   // from the object the flight update gets

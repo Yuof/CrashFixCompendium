@@ -18,11 +18,11 @@ namespace DetectionListener
 {
 	namespace
 	{
-		constexpr REL::RelocationID kDispatch{ 41632, 42710 };
-		constexpr REL::RelocationID kQueue{ 41633, 42712 };     // QueueDetectionUpdate
-		constexpr REL::RelocationID kTlsIndex{ 528600, 415542 };
-		constexpr REL::RelocationID kTable{ 509598, 382129 };   // {refresh, maxAge} per priority
-		constexpr REL::RelocationID kClock{ 517597, 404125 };
+		constexpr REL::VariantID kDispatch{ 41632, 42710, 0x7434F0 };
+		constexpr REL::VariantID kQueue{ 41633, 42712, 0x7436D0 };     // QueueDetectionUpdate
+		constexpr REL::VariantID kTlsIndex{ 528600, 415542, 0x36F2F58 };
+		constexpr REL::VariantID kTable{ 509598, 382129, 0x1EB09D0 };  // {refresh, maxAge} per priority
+		constexpr REL::VariantID kClock{ 517597, 404125, 0x2FFF43C };
 		constexpr auto              kEntry = "\x4C\x8B\xDC\x53\x55"sv;  // mov r11, rsp; push rbx; push rbp (SE and AE)
 		constexpr std::size_t       kContext = 0x768;          // the thread's allocator context slot in its TLS block
 		constexpr std::uint32_t     kDetectionContext = 0x73;  // what the original writes there for the walk

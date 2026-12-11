@@ -91,6 +91,9 @@ namespace ShadowMapStackAlign
 
 	Result Install()
 	{
+		if (REL::Module::IsVR()) {
+			return { Outcome::kNotNeeded, "this fix only covers SE/AE EngineFixes.dll" };
+		}
 		if (!GetModuleHandleW(L"EngineFixes.dll")) {
 			return { Outcome::kNotNeeded, "Engine Fixes not installed" };
 		}

@@ -14,8 +14,8 @@ namespace AudioFormat
 {
 	namespace
 	{
-		constexpr REL::RelocationID kPrepare{ 66762, 68003 };
-		constexpr REL::RelocationID kOpenDone{ 66626, 67872 };  // (sound, ok): what each open step calls last
+		constexpr REL::VariantID kPrepare{ 66762, 68003, 0xC38600 };
+		constexpr REL::VariantID kOpenDone{ 66626, 67872, 0xC34430 };  // (sound, ok): what each open step calls last
 		constexpr std::size_t       kPrepareSlot = 0xB;
 
 		// the whole function; SE and AE differ
