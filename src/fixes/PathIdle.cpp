@@ -17,10 +17,10 @@ namespace PathIdle
 		constexpr std::uint32_t  kWaitIdle = 14;
 		constexpr std::uint32_t  kFollowPath = 1;
 
-		constexpr REL::RelocationID kUpdate{ 88300, 90711 };
-		constexpr REL::RelocationID kEnterPlayIdle{ 88339, 90750 };
-		constexpr REL::RelocationID kLoadGame{ 88328, 90739 };
-		constexpr REL::RelocationID kClearIdle{ 88361, 90780 };
+		constexpr REL::VariantID kUpdate{ 88300, 90711, 0x1117C70 };
+		constexpr REL::VariantID kEnterPlayIdle{ 88339, 90750, 0x111AA20 };
+		constexpr REL::VariantID kLoadGame{ 88328, 90739, 0x111A150 };
+		constexpr REL::VariantID kClearIdle{ 88361, 90780, 0x111C800 };
 
 		using ClearIdle_t = void (*)(void*);
 		ClearIdle_t g_clearIdle = nullptr;  // SetPath calls it before it sets state 1
@@ -30,10 +30,10 @@ namespace PathIdle
 
 		struct Expect
 		{
-			REL::RelocationID id;
-			std::size_t       span;
-			std::string_view  bytes;
-			std::string_view  what;
+			REL::VariantID   id;
+			std::size_t      span;
+			std::string_view bytes;
+			std::string_view what;
 		};
 
 		// the instructions that use the offsets above, identical in 1.5.97, 1.6.1170 and 1.7.104

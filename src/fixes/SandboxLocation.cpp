@@ -20,19 +20,19 @@ namespace SandboxLocation
 	{
 		struct Caller
 		{
-			REL::RelocationID id;
-			std::size_t       span;        // at least the caller's size
-			std::size_t       atSE, atAE;  // the call
-			std::string_view  name;
-			bool              aeOnly;
+			REL::VariantID   id;
+			std::size_t      span;        // at least the caller's size
+			std::size_t      atSE, atAE;  // the call
+			std::string_view name;
+			bool             aeOnly;
 		};
 		constexpr Caller kCallers[] = {
-			{ REL::RelocationID(38337, 39316), 0x140, 0xCB, 0xF0, "conversation check"sv, false },
-			// AE inlines the conversation check here; SE's 38606 calls 38337, so the patch above covers it
-			{ REL::RelocationID(0, 39637), 0x2210, 0, 0x873, "package step"sv, true },
+			{ REL::VariantID(38337, 39316, 0x657890), 0x140, 0xCB, 0xF0, "conversation check"sv, false },
+			// AE inlines the conversation check here; SE/VR call 38337/0x657890, so the patch above covers it
+			{ REL::VariantID(0, 39637, 0), 0x2210, 0, 0x873, "package step"sv, true },
 		};
-		// AE: (asker, one target handle), called once per target. SE: (the target handle array, asker), loops internally.
-		constexpr REL::RelocationID kRandomScene{ 38668, 39736 };
+		// AE: (asker, one target handle), called once per target. SE/VR: (the target handle array, asker), loops internally.
+		constexpr REL::VariantID kRandomScene{ 38668, 39736, 0x67DCC0 };
 		constexpr std::ptrdiff_t    kAreaField = 0x28;  // HighProcessData: the running sandbox's area object
 
 		using RandomSceneAE_t = std::uint32_t (*)(RE::Actor**, void*);

@@ -14,10 +14,10 @@ namespace TrapBodyEntry
 {
 	namespace
 	{
-		constexpr REL::RelocationID kEntityRemoved{ 25518, 26062 };   // the listener's entity callback
-		constexpr REL::RelocationID kPhantomRemoved{ 25521, 26065 };  // the listener's phantom callback
-		constexpr REL::RelocationID kTargetUpdate{ 25492, 26032 };    // updates one target of a trap entry
-		constexpr REL::RelocationID kRemoveEntry{ 25190, 25718 };     // (listener, entry): unlink + delete
+		constexpr REL::VariantID kEntityRemoved{ 25518, 26062, 0x3B7BD0 };   // the listener's entity callback
+		constexpr REL::VariantID kPhantomRemoved{ 25521, 26065, 0x3B7CA0 };  // the listener's phantom callback
+		constexpr REL::VariantID kTargetUpdate{ 25492, 26032, 0x3B6120 };    // updates one target of a trap entry
+		constexpr REL::VariantID kRemoveEntry{ 25190, 25718, 0x3A7BD0 };     // (listener, entry): unlink + delete
 
 		constexpr std::ptrdiff_t kEntityListener = 0x10;   // TESTrapListener's hkpEntityListener part
 		constexpr std::ptrdiff_t kPhantomListener = 0x28;  // and its hkpPhantomListener part
@@ -27,10 +27,10 @@ namespace TrapBodyEntry
 
 		struct Expect
 		{
-			REL::RelocationID id;
-			std::size_t       span;
-			std::string_view  bytes;
-			std::string_view  what;
+			REL::VariantID   id;
+			std::size_t      span;
+			std::string_view bytes;
+			std::string_view what;
 		};
 
 		// identical in 1.5.97, 1.6.1170 and 1.7.104

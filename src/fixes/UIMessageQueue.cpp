@@ -14,18 +14,18 @@ namespace UIMessageQueue
 	{
 		struct Target
 		{
-			REL::RelocationID id;
-			std::string_view  head;  // the instructions the entry jump replaces, the same on SE and AE
-			std::string_view  name;
+			REL::VariantID   id;
+			std::string_view head;  // the instructions the entry jump replaces, the same on SE, AE and VR
+			std::string_view name;
 		};
 
 		constexpr Target kAdd{
-			REL::RelocationID(13530, 13631),
+			REL::VariantID(13530, 13631, 0x175A10),
 			"\x40\x56\x57\x41\x56"sv,  // push rsi / push rdi / push r14
 			"UIMessageQueue::AddMessage"sv
 		};
 		constexpr Target kProcess{
-			REL::RelocationID(80059, 82167),
+			REL::VariantID(80059, 82167, 0xF1FBC0),
 			"\x48\x89\x5C\x24\x10"sv,  // mov [rsp+10h],rbx
 			"UIMessageQueue::ProcessCommands"sv
 		};

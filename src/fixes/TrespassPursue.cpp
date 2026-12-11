@@ -20,19 +20,19 @@ namespace TrespassPursue
 	{
 		struct Caller
 		{
-			REL::RelocationID id;
-			std::size_t       span;        // at least the caller's size
-			std::size_t       atSE, atAE;  // the call
-			std::string_view  name;
-			bool              aeOnly;
+			REL::VariantID   id;
+			std::size_t      span;        // at least the caller's size
+			std::size_t      atSE, atAE;  // the call
+			std::string_view name;
+			bool             aeOnly;
 		};
 		constexpr Caller kCallers[] = {
-			{ REL::RelocationID(36420, 37414), 0x140, 0xC4, 0xC5, "trespass package for an actor"sv, false },
-			// AE inlines the first builder here; SE's 36858 calls 36420 instead, so the patch above covers it
-			{ REL::RelocationID(0, 37882), 0x490, 0, 0x354, "trespass package (second builder)"sv, true },
-			{ REL::RelocationID(41461, 42530), 0x110, 0x50, 0x50, "tree rebuild by package kind"sv, false },
+			{ REL::VariantID(36420, 37414, 0x5E5400), 0x140, 0xC4, 0xC5, "trespass package for an actor"sv, false },
+			// AE inlines the first builder here; SE/VR call 36420/0x5E5400 instead, so the patch above covers it
+			{ REL::VariantID(0, 37882, 0), 0x490, 0, 0x354, "trespass package (second builder)"sv, true },
+			{ REL::VariantID(41461, 42530, 0x7387B0), 0x110, 0x50, 0x50, "tree rebuild by package kind"sv, false },
 		};
-		constexpr REL::RelocationID kBuildTree{ 28868, 29666 };
+		constexpr REL::VariantID kBuildTree{ 28868, 29666, 0x44C7C0 };
 		constexpr std::uint8_t      kBoolUid = 2, kNoDataUid = 0xFF;  // the package's data uids are 0, 1, 2
 
 		using BuildTree_t = void (*)(void*);

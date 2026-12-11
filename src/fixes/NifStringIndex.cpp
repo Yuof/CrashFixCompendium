@@ -10,7 +10,7 @@ namespace NifStringIndex
 {
 	namespace
 	{
-		constexpr REL::RelocationID kReadString{ 68995, 70352 };
+		constexpr REL::VariantID kReadString{ 68995, 70352, 0xC9FBC0 };
 		constexpr std::size_t       kJumpSize = 8;  // mov rax,rsp / push rdi / sub rsp,40h
 
 		// identical on SE and AE, up to `cmp eax, -1`
