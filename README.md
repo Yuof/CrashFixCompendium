@@ -1,7 +1,8 @@
 # Crash Fix Compendium
 
-SKSE plugin for Skyrim Special Edition (SE 1.5.97 and Anniversary Edition runtimes): small fixes for rare crashes in one
-DLL, each with its own on/off switch. VR is not supported.
+SKSE plugin for Skyrim Special Edition (SE 1.5.97 and Anniversary Edition runtimes) and Skyrim VR 1.4.15: small fixes
+for rare crashes in one DLL, each with its own on/off switch. On VR, `DisabledAttacker`, `RaceMenuOverlayRoot` and
+`ShadowMapStackAlign` stay off: they patch the SE and AE builds of Precision, RaceMenu and Engine Fixes.
 
 | Key | Crash |
 |---|---|
@@ -52,8 +53,9 @@ the new file by itself. `ctest --preset release` then runs `Tools/check_source.p
 INI against each other.
 
 ## Requirements
-- [SKSE64](https://skse.silverlock.org/)
-- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
+- [SKSE64](https://skse.silverlock.org/), or SKSEVR on Skyrim VR
+- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), or
+  [VR Address Library for SKSEVR](https://www.nexusmods.com/skyrimspecialedition/mods/58101) on Skyrim VR
 
 ## Building
 Visual Studio 2022 or newer (C++; the preset uses the newest one installed), CMake 3.24+,
