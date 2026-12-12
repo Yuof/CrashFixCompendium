@@ -9,7 +9,7 @@ project(
 list(APPEND CMAKE_IGNORE_PATH "${PROJECT_BINARY_DIR}")
 
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_VR ON CACHE BOOL "" FORCE)
 
 add_subdirectory(External/CommonLibSSE-NG CommonLibSSE EXCLUDE_FROM_ALL)
 include(External/CommonLibSSE-NG/cmake/CommonLibSSE.cmake)

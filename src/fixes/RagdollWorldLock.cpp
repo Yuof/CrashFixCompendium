@@ -22,10 +22,10 @@ namespace RagdollWorldLock
 {
 	namespace
 	{
-		constexpr REL::RelocationID kUpdateAfterMove{ 60162, 60918 };  // hkpEntity::updateBroadPhaseAfterMove
-		constexpr REL::RelocationID kPhantomUpdate{ 60957, 61827 };    // hkpPhantom::updateBroadPhase
-		constexpr REL::RelocationID kQueueOperation{ 60580, 61428 };   // hkpWorld::queueOperation
-		constexpr REL::RelocationID kRunQueue{ 61313, 62204 };         // hkpWorldOperationQueue: runs the pending operations
+		constexpr REL::VariantID kUpdateAfterMove{ 60162, 60918, 0xAA9E10 };  // hkpEntity::updateBroadPhaseAfterMove
+		constexpr REL::VariantID kPhantomUpdate{ 60957, 61827, 0xACBE00 };    // hkpPhantom::updateBroadPhase
+		constexpr REL::VariantID kQueueOperation{ 60580, 61428, 0xAB83C0 };   // hkpWorld::queueOperation
+		constexpr REL::VariantID kRunQueue{ 61313, 62204, 0xADBDD0 };         // hkpWorldOperationQueue: runs the pending operations
 		constexpr std::size_t       kRunQueueSpan = 0x8B0;             // to the next function on SE, 1.6.1170 and 1.7.104
 
 		// first bytes, checked before patching: mov [rsp+18h],rbx / push rdi / sub rsp,40h / mov rbx,[rcx+10h], and

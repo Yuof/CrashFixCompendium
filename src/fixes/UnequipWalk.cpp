@@ -15,20 +15,20 @@ namespace UnequipWalk
 {
 	namespace
 	{
-		constexpr REL::RelocationID kVisitWornItems{ 15856, 16096 };
-		constexpr auto              kHead = "\x48\x89\x5C\x24\x10"sv;  // mov [rsp+10h], rbx (SE and AE)
+		constexpr REL::VariantID kVisitWornItems{ 15856, 16096, 0x1F5D90 };
+		constexpr auto           kHead = "\x48\x89\x5C\x24\x10"sv;  // mov [rsp+10h], rbx (SE, AE and VR)
 
 		// The vtables of the game's visitors that only read. The inventory menu runs them for every row (armor perks that
 		// test worn keywords), and searching a big inventory again for each worn item takes seconds there.
-		constexpr REL::RelocationID kReaders[]{
-			REL::RelocationID(232779, 188607),  // CountObjectsWithKeywordFunctor
-			REL::RelocationID(232791, 188625),  // GetWornMaskVisitor
-			REL::RelocationID(232793, 188629),  // WornHasKeywordVisitor
-			REL::RelocationID(241892, 195854),  // ShouldRunDefaultWornVisitor
-			REL::RelocationID(244421, 196995),  // WarmthCalcFunc
-			REL::RelocationID(261357, 207867),  // UpdateArmorWornVisitor
-			REL::RelocationID(261408, 207908),  // ArmorRatingVisitor
-			REL::RelocationID(261409, 207910),  // GetClothingValueVisitor
+		constexpr REL::VariantID kReaders[]{
+			REL::VariantID(232779, 188607, 0x15BF638),  // CountObjectsWithKeywordFunctor
+			REL::VariantID(232791, 188625, 0x15BF7A0),  // GetWornMaskVisitor
+			REL::VariantID(232793, 188629, 0x15BF7F0),  // WornHasKeywordVisitor
+			REL::VariantID(241892, 195854, 0x1617760),  // ShouldRunDefaultWornVisitor
+			REL::VariantID(244421, 196995, 0),          // WarmthCalcFunc (not in Skyrim VR 1.4.15)
+			REL::VariantID(261357, 207867, 0x16D63C0),  // UpdateArmorWornVisitor
+			REL::VariantID(261408, 207908, 0x16D7A08),  // ArmorRatingVisitor
+			REL::VariantID(261409, 207910, 0x16D7A40),  // GetClothingValueVisitor
 		};
 		std::uintptr_t g_readers[std::size(kReaders)]{};
 

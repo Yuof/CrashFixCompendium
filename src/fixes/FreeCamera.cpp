@@ -11,8 +11,8 @@ namespace FreeCamera
 	namespace
 	{
 		// the player update Main runs only in free camera
-		constexpr REL::RelocationID kFreeCameraUpdate{ 39378, 40450 };
-		constexpr REL::RelocationID kGroupUpdate{ 40235, 41238 };  // the player's combat-group update
+		constexpr REL::VariantID kFreeCameraUpdate{ 39378, 40450, 0x6BFD00 };
+		constexpr REL::VariantID kGroupUpdate{ 40235, 41238, 0x6F6340 };  // the player's combat-group update
 		constexpr std::size_t       kSpan = 0x220;                 // the free-camera update is 0x200-0x220 long
 		constexpr auto              kNop5 = "\x0F\x1F\x44\x00\x00"sv;
 	}

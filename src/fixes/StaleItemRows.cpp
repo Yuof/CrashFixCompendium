@@ -18,7 +18,7 @@ namespace StaleItemRows
 {
 	namespace
 	{
-		constexpr REL::RelocationID kAdvanceMovie{ 80284, 82307 };  // IMenu::AdvanceMovie, slot 5 of all four menus
+		constexpr REL::VariantID kAdvanceMovie{ 80284, 82307, 0xF2A440 };  // IMenu::AdvanceMovie, slot 5 of all four menus
 
 		using ProcessMessage_t = RE::UI_MESSAGE_RESULTS (*)(RE::IMenu*, RE::UIMessage&);
 		using AdvanceMovie_t = void (*)(RE::IMenu*, float, std::uint32_t);
@@ -185,9 +185,9 @@ namespace StaleItemRows
 				originalAdvance(a_menu, a_interval, a_currentTime);
 			}
 
-			static std::string CheckSlots(std::uint64_t a_seId, std::uint64_t a_aeId)
+			static std::string CheckSlots(std::uint64_t a_seId, std::uint64_t a_aeId, std::uint64_t a_vrOffset)
 			{
-				if (!SlotIs(Menu::VTABLE[0], 4, REL::RelocationID{ a_seId, a_aeId })) {
+				if (!SlotIs(Menu::VTABLE[0], 4, REL::VariantID{ a_seId, a_aeId, a_vrOffset })) {
 					return std::format("{} slot 4 holds an unknown function, nothing patched", Menu::MENU_NAME);
 				}
 				if (!SlotIs(Menu::VTABLE[0], 5, kAdvanceMovie)) {
@@ -208,10 +208,10 @@ namespace StaleItemRows
 	Result Install()
 	{
 		const std::string errors[]{
-			Hooks<RE::InventoryMenu>::CheckSlots(50969, 51848),
-			Hooks<RE::ContainerMenu>::CheckSlots(50197, 51126),
-			Hooks<RE::BarterMenu>::CheckSlots(50001, 50945),
-			Hooks<RE::GiftMenu>::CheckSlots(50670, 51565),
+			Hooks<RE::InventoryMenu>::CheckSlots(50969, 51848, 0x8BA6B0),
+			Hooks<RE::ContainerMenu>::CheckSlots(50197, 51126, 0x8879C0),
+			Hooks<RE::BarterMenu>::CheckSlots(50001, 50945, 0x87C000),
+			Hooks<RE::GiftMenu>::CheckSlots(50670, 51565, 0x8A5EE0),
 		};
 		for (const auto& error : errors) {
 			if (!error.empty()) {

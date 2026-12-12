@@ -119,13 +119,6 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 	SKSE::Init(a_skse, { .log = true, .trampoline = true, .trampolineSize = TrampolineSize() });
 	logger::info("{} v{} on {}"sv, SKSE::GetPluginName(), SKSE::GetPluginVersion().string(),
 		REL::Module::get().version().string());
-	// SE and AE code was read; VR was not (no VR executable to check its ids and code against).
-	// IsVR() is always false in a build without ENABLE_SKYRIM_VR, and there every id resolves to address 0.
-	// Minor version 4 is VR.
-	if (REL::Module::get().version()[1] == 4) {
-		logger::error("failed: VR is not supported, nothing patched"sv);
-		return true;
-	}
 
 	std::wstring exe(32768, L'\0');
 	exe.resize(GetModuleFileNameW(nullptr, exe.data(), static_cast<DWORD>(exe.size())));

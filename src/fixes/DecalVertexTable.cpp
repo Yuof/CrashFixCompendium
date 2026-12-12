@@ -13,13 +13,15 @@ namespace DecalVertexTable
 {
 	namespace
 	{
-		constexpr REL::RelocationID kAddPolygon{ 29257, 30112 };  // adds a clipped polygon to a simple decal
-		constexpr std::size_t       kSpan = 0x200;                // the read sits at +0x12A (SE), +0x143 / +0x142 (AE)
+		constexpr REL::VariantID kAddPolygon{ 29257, 30112, 0x45ECC0 };  // adds a clipped polygon to a simple decal
+		constexpr std::size_t    kSpan = 0x200;                          // the read sits at +0x12A (SE, VR), +0x143 / +0x142 (AE)
 
-		// movzx ecx, word ptr [rax+158h]: triangleCount. vertexCount is at +0x15A.
+		// movzx ecx, word ptr [rax+158h]: triangleCount (VR: +0x198, BSGeometry is 0x40 larger). vertexCount is +2.
 		constexpr auto         kRead = "\x0F\xB7\x88\x58\x01\x00\x00"sv;
+		constexpr auto         kReadVR = "\x0F\xB7\x88\x98\x01\x00\x00"sv;
 		constexpr std::size_t  kDisp = 3;
 		constexpr std::uint8_t kVertexCount = 0x5A;
+		constexpr std::uint8_t kVertexCountVR = 0x9A;
 
 		// lea rbx / ebx, [rcx+rcx*2] follows: the size both the allocation and the fill take
 		constexpr auto kLeaAe = "\x48\x8D\x1C\x49"sv;
@@ -30,21 +32,23 @@ namespace DecalVertexTable
 	{
 		const auto start = kAddPolygon.address();
 		const auto code = Bytes(start, kSpan);
+		const auto read = REL::Module::IsVR() ? kReadVR : kRead;
+		const auto vertexCount = REL::Module::IsVR() ? kVertexCountVR : kVertexCount;
 
 		std::size_t at = 0;
 		int         count = 0;
-		for (auto i = code.find(kRead); i != code.npos; i = code.find(kRead, i + 1)) {
+		for (auto i = code.find(read); i != code.npos; i = code.find(read, i + 1)) {
 			at = i;
 			++count;
 		}
 
-		const auto after = Bytes(start + at + kRead.size(), kLeaAe.size());
+		const auto after = Bytes(start + at + read.size(), kLeaAe.size());
 		if (count != 1 || !(after.starts_with(kLeaAe) || after.starts_with(kLeaSe))) {
 			return { Outcome::kFailed,
 				std::format("the table size read is not as expected ({} found), nothing patched", count) };
 		}
 
-		REL::safe_write(start + at + kDisp, kVertexCount);
+		REL::safe_write(start + at + kDisp, vertexCount);
 		return { Outcome::kActive,
 			std::format("patched the decal vertex table's size (+0x{:X}): sized by the shape's vertex count", at) };
 	}

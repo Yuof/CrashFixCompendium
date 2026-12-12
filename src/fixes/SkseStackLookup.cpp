@@ -15,9 +15,11 @@ namespace SkseStackLookup
 	namespace
 	{
 		// mov rax,[rax+8] / test rax,rax / je +0D / mov rax,[rax+18h] / test rax,rax / je +4 / mov r?,[rax+18h]
-		// Both je land right after the last mov. 0 marks the modrm byte, which names the register.
+		// Both je land right after the last mov. Byte 18 is REX (0x4C for r8..r15 in skse64, 0x48 for rsi in sksevr),
+		// byte 20 is ModRM naming the register.
 		constexpr std::uint8_t kPattern[]{ 0x48, 0x8B, 0x40, 0x08, 0x48, 0x85, 0xC0, 0x74, 0x0D, 0x48, 0x8B, 0x40,
-			0x18, 0x48, 0x85, 0xC0, 0x74, 0x04, 0x4C, 0x8B, 0x00, 0x18 };
+			0x18, 0x48, 0x85, 0xC0, 0x74, 0x04, 0x00, 0x8B, 0x00, 0x18 };
+		constexpr std::size_t  kRex = 18;
 		constexpr std::size_t  kModrm = 20;
 		constexpr std::size_t  kSite = 9;  // the patch starts at mov rax,[rax+18h]
 		constexpr std::size_t  kPatchSize = sizeof(kPattern) - kSite;
@@ -25,11 +27,11 @@ namespace SkseStackLookup
 		bool Matches(const std::uint8_t* a_at)
 		{
 			for (std::size_t i = 0; i < sizeof(kPattern); ++i) {
-				if (i != kModrm && a_at[i] != kPattern[i]) {
+				if (i != kRex && i != kModrm && a_at[i] != kPattern[i]) {
 					return false;
 				}
 			}
-			return (a_at[kModrm] & 0xC7) == 0x40;  // mod 01 (disp8), rm = rax
+			return (a_at[kRex] == 0x48 || a_at[kRex] == 0x4C) && (a_at[kModrm] & 0xC7) == 0x40;  // mod 01 (disp8), rm = rax
 		}
 	}
 
@@ -74,10 +76,11 @@ namespace SkseStackLookup
 		}
 
 		// mov r?, rax (the register of the last mov) and nops: the result is the stack pointer itself
+		const auto rex = *reinterpret_cast<const std::uint8_t*>(site + kRex - kSite);
 		const auto reg = static_cast<std::uint8_t>(*reinterpret_cast<const std::uint8_t*>(site + kModrm - kSite) & 0x38);
 		std::array<std::uint8_t, kPatchSize> patch{};
 		patch.fill(0x90);
-		patch[0] = 0x4C;
+		patch[0] = rex;
 		patch[1] = 0x8B;
 		patch[2] = static_cast<std::uint8_t>(0xC0 | reg);
 		REL::safe_write(site, patch.data(), patch.size());

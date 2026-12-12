@@ -13,11 +13,11 @@ namespace FootIkRaycast
 {
 	namespace
 	{
-		constexpr REL::RelocationID kCreate{ 31978, 32736 };
-		constexpr std::size_t       kAtSE = 0x110, kAtAE = 0x109;  // the resize(50) call
-		constexpr std::size_t       kSpan = 0x140;                 // at least the function's size (SE 0x130, AE 0x13A)
-		constexpr REL::RelocationID kResize{ 32017, 32769 };       // BSTArray<CachedRaycastData>::resize (element 0x38)
-		constexpr REL::RelocationID kSingleton{ 520993, 407511 };  // the pointer the foot-IK lookup reads, written last
+		constexpr REL::VariantID kCreate{ 31978, 32736, 0x4F8010 };
+		constexpr std::size_t    kAtSE = 0x110, kAtAE = 0x109;               // the resize(50) call
+		constexpr std::size_t    kSpan = 0x140;                              // at least the function's size (SE/VR 0x130, AE 0x13A)
+		constexpr REL::VariantID kResize{ 32017, 32769, 0x4FA3E0 };          // BSTArray<CachedRaycastData>::resize (element 0x38)
+		constexpr REL::VariantID kSingleton{ 520993, 407511, 0x30A9F48 };    // the pointer the foot-IK lookup reads, written last
 		constexpr std::uint32_t     kReserve = 1024;
 
 		// mov edx, 50; mov rcx, rbx
