@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.0
+- Skyrim VR 1.4.15 support, contributed by 1001Bits (#1). On VR the plugin needs VR Address Library for SKSEVR.
+  Disabled Attacker, RaceMenu Overlay Root and Shadow Map Stack Align stay off on VR: they patch the SE and AE builds
+  of Precision, RaceMenu and Engine Fixes.
+- Built with CommonLibSSE NG 20.0.0, which has the right layout of VR's inventory and container menus. Stale Item Rows
+  needs it on VR.
+
 ## 1.16.0
 - New fix: Pack Freed Object (switch `PackFreedObject`, on by default). A crash when a plugin hands Papyrus an object
   the game has already freed, typically a hit, projectile or kill event from powerofthree's Papyrus Extender, which
