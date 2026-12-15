@@ -16,6 +16,10 @@
   `Actor.IsHostileToActor` with None and the game dereferences the missing actor. The fix returns false and writes an
   error naming the script to the Papyrus log. Papyrus Tweaks NG includes this fix while its successor Open Papyrus
   does not, and both can stay enabled together.
+- New fix: Path Turn Heading (switch `PathTurnHeading`, on by default). A freeze, or an NPC that turns to a random side
+  before walking, when given a path that starts and ends where it stands. The game turned the NPC toward an
+  uninitialized direction left on the stack. The NPC now keeps its facing, and the turn check falls back to the path's
+  target instead of due west.
 - UI Message Queue: a message another thread queues right after the UI drains the queue no longer loses its data.
   The message pool is now kept for one frame while the queue still holds messages.
 

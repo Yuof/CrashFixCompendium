@@ -60,5 +60,6 @@ The helpers they use:
 | [collisionmaterial.py](collisionmaterial.py), [collision_material_count.cpp](collision_material_count.cpp) | CollisionMaterialIndex |
 | [bipedorder.py](bipedorder.py), [biped_gate.cpp](biped_gate.cpp) | FreedSkeletonLookup |
 | [hostilenone.py](hostilenone.py) | IsHostileToActor |
+| [pathturn.py](pathturn.py), [path_turn_count.cpp](path_turn_count.cpp) | PathTurnHeading |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
