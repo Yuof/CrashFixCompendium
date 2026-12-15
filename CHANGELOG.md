@@ -12,6 +12,10 @@
   while another mod still holds one of its bones, such as Recoiling Buns. The game frees the skeleton first and then
   looks up a weapon node on that freed skeleton while removing the weapon. The fix skips that lookup when the weapon
   no longer hangs under the skeleton.
+- New fix: Is Hostile To Actor (switch `IsHostileToActor`, on by default). A crash when a script calls
+  `Actor.IsHostileToActor` with None and the game dereferences the missing actor. The fix returns false and writes an
+  error naming the script to the Papyrus log. Papyrus Tweaks NG includes this fix while its successor Open Papyrus
+  does not, and both can stay enabled together.
 - UI Message Queue: a message another thread queues right after the UI drains the queue no longer loses its data.
   The message pool is now kept for one frame while the queue still holds messages.
 

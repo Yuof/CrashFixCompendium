@@ -35,6 +35,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `SmoothCamGameLoad` | SmoothCam 1.2 and newer: a crash, or a loading screen that never ends, when the first save of a session loads. SmoothCam reads the crosshair's position from the HUD movie while the loading screen's thread is still drawing it, and the movie's memory has no lock of its own |
 | `CollisionMaterialIndex` | A crash when an object lands on, or an actor or projectile touches, a modded mesh whose collision names a material the mesh does not have. The game multiplies that material number into an address far past the mesh's material table and reads there |
 | `FreedSkeletonLookup` | A crash when an armed NPC unloads while another mod still holds one of its bones, such as Recoiling Buns. The game frees the skeleton before the NPC's equipment and then looks up a weapon node on the freed skeleton |
+| `IsHostileToActor` | A script calls `Actor.IsHostileToActor` with None, and the game passes the missing actor to its hostility check and dereferences it. Papyrus Tweaks NG includes the same fix, whereas its successor Open Papyrus does not |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
