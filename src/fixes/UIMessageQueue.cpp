@@ -1,9 +1,10 @@
 // Crashes in whatever reads a menu's name next ("Fader Menu", "HUD Menu", ...): the name has an invalid length or text.
-// Cause: UIMessageQueue::AddMessage takes no lock, and job threads queue UI messages too. Two threads that read the
-// same pool count (+0x378) fill the same pooled message, and each releases the menu name it held. The string pool
-// then frees a name that the UI still uses. ProcessCommands resets the count without a lock as well.
-// Fix: both functions run under one lock. A jump that another plugin put at an entry is chained, so its code runs
-// inside the lock.
+// Cause: UIMessageQueue::AddMessage takes no lock while job threads queue UI messages too. Two threads reading the
+// same pool count (+0x378) overwrite one pooled slot and both release its previous menu name, eventually freeing a
+// string the UI still holds. ProcessCommands also resets poolUsed without a lock right after the UI drains the queue,
+// freeing the data of any message another thread pushed in between.
+// Fix: run both functions under one lock, and skip the pool reset in ProcessCommands for one frame whenever the queue
+// already holds late messages. Entry jumps placed by other plugins are chained inside the lock.
 
 #include "fix.h"
 #include "hook.h"
@@ -37,6 +38,7 @@ namespace UIMessageQueue
 		ProcessCommands_t g_processCommands = nullptr;
 
 		std::recursive_mutex g_lock;
+		std::uint64_t        g_kept = 0;  // frames whose pool stayed for a late message, under g_lock
 
 		void AddMessageThunk(RE::UIMessageQueue* a_queue, const RE::BSFixedString& a_menu, RE::UI_MESSAGE_TYPE a_type,
 			RE::IUIMessageData* a_data)
@@ -48,6 +50,14 @@ namespace UIMessageQueue
 		void ProcessCommandsThunk(RE::UIMessageQueue* a_queue)
 		{
 			const std::scoped_lock lock{ g_lock };
+			if (const auto late = a_queue->messages.size(); late != 0) {  // the next frame reads them
+				if (Milestone(++g_kept)) {
+					logger::info("[UIMessageQueue] kept the message pool for {} message(s) queued after the UI read the "
+								 "queue ({} times so far)"sv,
+						late, g_kept);
+				}
+				return;
+			}
 			g_processCommands(a_queue);
 		}
 

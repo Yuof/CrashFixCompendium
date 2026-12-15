@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- UI Message Queue: a message another thread queues right after the UI drains the queue no longer loses its data.
+  The message pool is now kept for one frame while the queue still holds messages.
+
 ## 1.17.0
 - Skyrim VR 1.4.15 support, contributed by Asciim0v (#1). On VR the plugin needs VR Address Library for SKSEVR.
   Disabled Attacker, RaceMenu Overlay Root and Shadow Map Stack Align stay off on VR: they patch the SE and AE builds
