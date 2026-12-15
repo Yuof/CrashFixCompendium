@@ -33,6 +33,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `RaceMenuTextureSet` | RaceMenu 0.5.0.0-beta: a crash when re-applying a TextureSet override. RaceMenu passes the texture set's `BSTextureSet` base (`+0x30`) instead of the `BGSTextureSet` form |
 | `PackFreedObject` | A crash when a plugin hands Papyrus an object the game has already freed, typically a queued hit, projectile or kill event from powerofthree's Papyrus Extender. Its queued task stores the target as a bare pointer without a reference count, and the engine can free the object before the task runs |
 | `SmoothCamGameLoad` | SmoothCam 1.2 and newer: a crash, or a loading screen that never ends, when the first save of a session loads. SmoothCam reads the crosshair's position from the HUD movie while the loading screen's thread is still drawing it, and the movie's memory has no lock of its own |
+| `CollisionMaterialIndex` | A crash when an object lands on, or an actor or projectile touches, a modded mesh whose collision names a material the mesh does not have. The game multiplies that material number into an address far past the mesh's material table and reads there |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

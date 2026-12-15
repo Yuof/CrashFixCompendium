@@ -19,6 +19,7 @@ The helpers they use:
 | `g.tool("input", ...)`, `g.tool("menu", ...)`, `g.tool("gfx", ...)` | press a key, open a menu, read or call into a menu's Flash movie |
 | `g.wait_hours(h)` | the wait menu, `h` hours |
 | `g.spawn(base)` | `PlaceAtMe` of an actor base at the player |
+| `g.place_at(base, x, y, z)` | `PlaceAtMe` of a base, created disabled, then `SetPosition` to x, y, z and `Enable` |
 | `walk(seconds)` | hold the forward key |
 | `check(name, ok, detail)` | record a step's result; a failed check ends the run |
 | `c.stage()` | `cow Tamriel 14 25` (a beach) unless the player is there, then `set gamehour to 12` |
@@ -55,5 +56,6 @@ The helpers they use:
 | [txstapply.py](txstapply.py) | RaceMenuTextureSet |
 | [pehit.py](pehit.py), [pehit_hold.cpp](pehit_hold.cpp) | PackFreedObject |
 | [smoothcamload.py](smoothcamload.py) | SmoothCamGameLoad |
+| [collisionmaterial.py](collisionmaterial.py), [collision_material_count.cpp](collision_material_count.cpp) | CollisionMaterialIndex |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
