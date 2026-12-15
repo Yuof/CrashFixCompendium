@@ -29,6 +29,7 @@ The helpers they use:
 | `c.spawn()` | a bandit placed 100 units in front of the player, facing it, with a sword and shield, `SetDontMove` |
 | `c.face(ref)` | the `SetAngle` step that turns the player toward `ref` |
 | `c.scen(steps)` | run those steps as one `g.tool("scenario", ...)` |
+| `documents(path)` | that path under the Documents folder |
 | `c.remove(ref)` | `StopCombat`, `SetRestrained`, two seconds, then `Disable` and `Delete` |
 
 `0x14` is the player, `0x3B` the X marker, `0x38` the GameHour global, `0x1C789` Firebolt.
@@ -57,5 +58,6 @@ The helpers they use:
 | [pehit.py](pehit.py), [pehit_hold.cpp](pehit_hold.cpp) | PackFreedObject |
 | [smoothcamload.py](smoothcamload.py) | SmoothCamGameLoad |
 | [collisionmaterial.py](collisionmaterial.py), [collision_material_count.cpp](collision_material_count.cpp) | CollisionMaterialIndex |
+| [bipedorder.py](bipedorder.py), [biped_gate.cpp](biped_gate.cpp) | FreedSkeletonLookup |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

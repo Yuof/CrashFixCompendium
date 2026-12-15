@@ -8,6 +8,10 @@
 - New fix: Collision Material Index (switch `CollisionMaterialIndex`, on by default). A crash when an object lands on,
   or an actor or projectile touches, a modded mesh whose collision names a material the mesh does not have. The game
   read that material from unrelated memory. The fix uses the mesh's first material instead.
+- New fix: Freed Skeleton Lookup (switch `FreedSkeletonLookup`, on by default). A crash when an armed NPC unloads
+  while another mod still holds one of its bones, such as Recoiling Buns. The game frees the skeleton first and then
+  looks up a weapon node on that freed skeleton while removing the weapon. The fix skips that lookup when the weapon
+  no longer hangs under the skeleton.
 - UI Message Queue: a message another thread queues right after the UI drains the queue no longer loses its data.
   The message pool is now kept for one frame while the queue still holds messages.
 
