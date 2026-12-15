@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- New fix: SmoothCam Game Load (switch `SmoothCamGameLoad`, on by default). A crash, or a loading screen that never
+  ends, with SmoothCam when the first save of a session loads. SmoothCam reads the crosshair's position from the HUD
+  while the loading screen's thread is still drawing it, and the HUD's memory has no lock of its own. The fix makes
+  the loading screen wait for that read. Off on VR: SmoothCam has no VR build.
 - UI Message Queue: a message another thread queues right after the UI drains the queue no longer loses its data.
   The message pool is now kept for one frame while the queue still holds messages.
 
