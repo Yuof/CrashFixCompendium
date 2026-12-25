@@ -61,5 +61,6 @@ The helpers they use:
 | [bipedorder.py](bipedorder.py), [biped_gate.cpp](biped_gate.cpp) | FreedSkeletonLookup |
 | [hostilenone.py](hostilenone.py) | IsHostileToActor |
 | [pathturn.py](pathturn.py), [path_turn_count.cpp](path_turn_count.cpp) | PathTurnHeading |
+| [perkreload.py](perkreload.py), [perk_walk.cpp](perk_walk.cpp) | PerkEntryLists |
 
 The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

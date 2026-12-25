@@ -37,6 +37,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `FreedSkeletonLookup` | A crash when an armed NPC unloads while another mod still holds one of its bones, such as Recoiling Buns. The game frees the skeleton before the NPC's equipment and then looks up a weapon node on the freed skeleton |
 | `IsHostileToActor` | A script calls `Actor.IsHostileToActor` with None, and the game passes the missing actor to its hostility check and dereferences it. Papyrus Tweaks NG includes the same fix, whereas its successor Open Papyrus does not |
 | `PathTurnHeading` | A freeze, or an NPC that turns toward a random side before walking. When a path starts and ends where the NPC stands, the turn setup reads an uninitialized direction from leftover stack memory |
+| `PerkEntryLists` | A crash when an NPC loads or unloads during combat, spellcasting or trading. The game rebuilds the NPC's active perk list while still reading it |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
