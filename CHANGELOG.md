@@ -7,6 +7,8 @@
   when two scripts start listening to the same actor's animations at once, such as after changing race or transforming.
   Also prevents animation scripts on that actor from silently stopping until reload. Cannot repair a save that is
   already damaged.
+- New fix: No Audio Device (switch `NoAudioDevice`, on by default). Fixes a crash at startup on PCs with no active
+  sound output, such as unplugged speakers or headphones.
 - Disabled Attacker: now also works with custom builds of Precision, including the one bundled with Redsand Particles.
 - Stale Item Rows: fixes a crash right after selling, dropping, unequipping or storing an item when a mod automatically
   unequips another item at the same time, such as worn arrows when a bow is sold.
