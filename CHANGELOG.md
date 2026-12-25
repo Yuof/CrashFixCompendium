@@ -3,6 +3,7 @@
 ## Unreleased
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
   the game checks its perks for damage, spells or prices.
+- Disabled Attacker: now also works with custom builds of Precision, including the one bundled with Redsand Particles.
 - Stale Item Rows: fixes a crash right after selling, dropping, unequipping or storing an item when a mod automatically
   unequips another item at the same time, such as worn arrows when a bow is sold.
 

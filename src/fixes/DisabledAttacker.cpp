@@ -1,9 +1,10 @@
-// SkyrimSE+070DB20 (1.6.1170), null + 0x8 under Actor::CalculateCurrentHitTargetForWeaponSwing, with Precision 2.0.6.
-// Cause: Precision queues a melee hit and runs it on a later update (PendingHit::Run). An attacker disabled or
-// unloaded in between has no AI process, and Run reads through it.
-// Fix: wrap PendingHit::Run in Precision.dll and drop a hit whose attacker has no process.
-// Upstream: https://github.com/ersh1/Precision/pull/6. Only the released 2.0.6 build gets the patch (PE timestamp);
-// any other build stays untouched.
+// SkyrimSE.exe+070DB20 (1.6.1170, `mov rax, [rcx+0x08]` with RCX = 0 in Actor::CalculateCurrentHitTargetForWeaponSwing)
+// called from Precision.dll's PendingHit::Run.
+// Cause: Precision queues melee hits and executes them on a later update in PendingHit::Run. If an attacker is disabled
+// or unloaded before that update, its AIProcess pointer is null and PendingHit::Run dereferences it twice.
+// Fix: locate PendingHit::Run in Precision.dll by its 38-byte prologue (covering stock Precision 2.0.6 and custom
+// builds such as Redsand Particles) and drop queued hits whose attacker lacks an AIProcess. Upstream PR:
+// https://github.com/ersh1/Precision/pull/6.
 
 #include "fix.h"
 #include "hook.h"
@@ -12,20 +13,32 @@ namespace DisabledAttacker
 {
 	namespace
 	{
-		constexpr std::uint32_t  kTimestamp = 0x6A967CB2;  // Precision.dll 2.0.6 (Nexus 72347)
-		constexpr std::uintptr_t kRun = 0x5CA50;           // PendingHit::Run (Precision.pdb)
-
-		constexpr auto           kHead = "\x48\x8B\xC4\x48\x89\x58\x10"sv;  // mov rax,rsp / mov [rax+10h],rbx
+		// PendingHit::Run's prologue, up to its stack frame's size. Once in Precision 2.0.6 (+5CA50, Precision.pdb) and
+		// once in Redsand Particles 1.3.1's build of it (+7D080).
+		constexpr auto kRun =
+			"\x48\x8B\xC4\x48\x89\x58\x10"              // mov rax,rsp / mov [rax+10h],rbx
+			"\x48\x89\x70\x18\x48\x89\x78\x20"          // mov [rax+18h],rsi / mov [rax+20h],rdi
+			"\x55\x41\x54\x41\x55\x41\x56\x41\x57"      // push rbp, r12, r13, r14, r15
+			"\x48\x8D\xA8\xB8\xFD\xFF\xFF"              // lea rbp,[rax-248h]
+			"\x48\x81\xEC\x20\x03\x00\x00"sv;           // sub rsp,320h
+		constexpr auto kHead = kRun.substr(0, 7);
 
 		struct PendingHit
 		{
-			RE::NiPointer<RE::Actor> attacker;  // first member in 2.0.6
+			RE::NiPointer<RE::Actor> attacker;  // first member in every Precision release
 		};
 
 		using Run_t = void (*)(PendingHit*);
 		Run_t g_run = nullptr;
 
 		std::atomic<std::uint64_t> g_skipped{ 0 };
+
+		std::string_view Code(std::uintptr_t a_module)
+		{
+			const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(a_module);
+			const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(a_module + dos->e_lfanew);
+			return Bytes(a_module + nt->OptionalHeader.BaseOfCode, nt->OptionalHeader.SizeOfCode);
+		}
 
 		void RunThunk(PendingHit* a_hit)
 		{
@@ -51,23 +64,22 @@ namespace DisabledAttacker
 			return { Outcome::kNotNeeded, "Precision not installed" };
 		}
 
-		const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(module);
-		const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(module + dos->e_lfanew);
-		if (nt->FileHeader.TimeDateStamp != kTimestamp) {
-			return { Outcome::kNotNeeded, "this fix only covers the Precision 2.0.6 build" };
+		const auto code = Code(module);
+		const auto at = code.find(kRun);
+		if (at == code.npos || code.find(kRun, at + 1) != code.npos) {
+			return { Outcome::kNotNeeded, "unrecognized PendingHit::Run prologue in Precision.dll" };
 		}
 
-		const auto target = module + kRun;
+		const auto target = reinterpret_cast<std::uintptr_t>(code.data()) + at;
 		auto*      mem = AllocNear(module, HookSize(kHead));
 		if (!mem) {
 			return { Outcome::kFailed, "no memory within jump reach of Precision.dll, nothing patched" };
 		}
-		const bool hooked = EntryState(target, kHead) == Entry::kHooked;
 		if (const auto why = HookEntry(target, kHead, &RunThunk, g_run, mem); !why.empty()) {
 			VirtualFree(mem, 0, MEM_RELEASE);
 			return { Outcome::kFailed, std::format("PendingHit::Run: {}, nothing patched", why) };
 		}
-		return { Outcome::kActive, std::format("wrapped Precision 2.0.6 PendingHit::Run{}", ChainNote(hooked)) };
+		return { Outcome::kActive, std::format("wrapped PendingHit::Run at Precision.dll+{:X}", target - module) };
 	}
 
 	const bool kRegistered = Register({

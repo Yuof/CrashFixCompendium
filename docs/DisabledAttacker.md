@@ -1,54 +1,43 @@
 # DisabledAttacker
 
-In Precision - Accurate Melee Collisions 2.0.6, disabling or unloading an attacker between queueing a hit and running `PendingHit::Run` crashes at `SkyrimSE.exe+070DB20`, `mov rax, [rcx+0x08]` with RCX = 0. The stack runs through `Precision.dll`, and Crash Logger names `PendingHit::Run`, `HitRefs::Update` and `AttackCollisions::Update`.
+In Precision - Accurate Melee Collisions 2.0.6 (and custom builds derived from it, such as the `Precision.dll` bundled with Redsand Particles), disabling or unloading an attacker between queueing a melee hit and executing `PendingHit::Run` crashes on a null `AIProcess`:
+
+- `SkyrimSE.exe+070DB20`, `mov rax, [rcx+0x08]` with `RCX = 0`, in `Actor::CalculateCurrentHitTargetForWeaponSwing` above `Precision.dll`'s `PendingHit::Run`, `HitRefs::Update`, and `AttackCollisions::Update`
 
 ## How to reproduce it
-Not reliably. The window is the few frames between Precision queueing a hit and running it.
+Hitting the race by hand is timing-sensitive because the disable has to land in the few frames between Precision queueing a collision and draining `PendingHit::Run`:
 
-1. Let a bandit attack you.
-2. Disable it right after its swing connects.
+1. Engage a melee bandit and wait for a weapon swing to connect.
+2. Disable the bandit immediately as the swing lands ([repro/swingdisable.py](repro/swingdisable.py) without `tfc` times the `Disable` call to the swing).
 
-Script: [repro/swingdisable.py](repro/swingdisable.py) without `tfc`. It times the disable to the swing.
-
-Even aimed like that, about 1% of the disables fall into the window. When one does, the fix catches it and the log says:
-
-```
-pending hit of FF001FA0 dropped
-```
-
-A direct test is quicker: call Precision's `PendingHit::Run` from a test plugin with a hit that has no attacker. With the fix on, the game keeps running and logs the dropped hit.
+Even timed to the animation, roughly 1% of disables land inside the queue window. Invoking `PendingHit::Run` directly from a test plugin with a `PendingHit` whose attacker has no `AIProcess` reproduces it deterministically: without the fix it crashes at `SkyrimSE.exe+070DB20` every time, whereas with the fix it drops the hit and logs `[DisabledAttacker] pending hit of FF001FA0 dropped: the attacker has no AI process (1 so far)`.
 
 ## Where I met it
-In scripts that disable actors: one deleted a bandit in mid-attack, another hid every actor in a hall while one of them was swinging. In play it takes a script or a console command that removes an NPC in mid-swing.
+In quests and combat scripts that disable or delete actors mid-fight: one deleted an attacking bandit mid-swing, and another hid every NPC in a hall while one of them was swinging.
 
 ## Why it crashes
-Precision doesn't apply a melee hit the moment it detects one. It puts the hit in a queue and runs it at a later update.
+Precision does not apply weapon hits inside the physics collision callback. Instead, it pushes a `PendingHit` record onto a queue and processes queued hits on a subsequent update pass in `PendingHit::Run`.
 
-Running the hit asks the game which target the attacker's swing points at. The game answers that through the attacker's AI process. An actor that got disabled or unloaded after the hit went into the queue has no AI process any more, and the game reads through the null pointer.
-
-A few lines further on, Precision reads the AI process a second time for its hitstop effect. It doesn't check there either.
+`PendingHit::Run` calls `Actor::CalculateCurrentHitTargetForWeaponSwing(attacker)`, which reads through `attacker->currentProcess` without a null check. Whenever a script or console command disables or unloads the attacker after the collision was queued, `currentProcess` is cleared to `nullptr` and `+070DB20` faults. Immediately afterward, `PendingHit::Run`'s hitstop logic dereferences `currentProcess->high` a second time without checking `currentProcess`.
 
 ## The code, with the fix in
-The fix patches `Precision.dll`, not the game. The first bytes of `PendingHit::Run` become a jump to my function, which decides whether to run Precision's.
-
-My function (`src/fixes/DisabledAttacker.cpp`):
+No bytes in `SkyrimSE.exe` are modified. Instead, `PendingHit::Run` in `Precision.dll` is hooked at its prologue (`src/fixes/DisabledAttacker.cpp`):
 
 ```cpp
 struct PendingHit
 {
-    RE::NiPointer<RE::Actor> attacker;                 // the first member in 2.0.6, and all I need
+    RE::NiPointer<RE::Actor> attacker;                 // offset 0x0 in Precision's PendingHit
 };
 
 void RunThunk(PendingHit* a_hit)
 {
     const auto* attacker = a_hit->attacker.get();
     if (attacker && attacker->GetActorRuntimeData().currentProcess) {
-        g_run(a_hit);                                  // the attacker is still there: Precision's Run
+        g_run(a_hit);                                  // live AIProcess: forward to Precision
         return;
     }
 
-    // No attacker, or one without an AI process: nobody is left to deal this hit. Drop it.
-    if (const auto n = ++g_skipped; Milestone(n)) {    // log the 1st, 10th, 100th ...
+    if (const auto n = ++g_skipped; Milestone(n)) {    // log 1st, 10th, 100th ...
         logger::info(
             "[DisabledAttacker] pending hit of {:08X} dropped: "
             "the attacker has no AI process ({} so far)"sv,
@@ -57,14 +46,14 @@ void RunThunk(PendingHit* a_hit)
 }
 ```
 
-Precision is open source, so I can show its side as source too. This is `PendingHit::Run` in 2.0.6 with the same check where it belongs, which is what I proposed upstream. The three marked lines are the proposal. Everything else is Precision's:
+In Precision's own source, the equivalent three-line guard at the top of `PendingHit::Run` is:
 
 ```cpp
 void PendingHit::Run()
 {
-	if (!attacker || !attacker->GetActorRuntimeData().currentProcess) {   // proposed
-		return;                                                           // proposed
-	}                                                                     // proposed
+	if (!attacker || !attacker->GetActorRuntimeData().currentProcess) {   // proposed upstream
+		return;                                                           // proposed upstream
+	}                                                                     // proposed upstream
 
 	if (bOnlyFX) {
 		RunFXOnly();
@@ -74,23 +63,17 @@ void PendingHit::Run()
 		return;
 	}
 	...
-	// further down: Actor::CalculateCurrentHitTargetForWeaponSwing(attacker), which reads through
-	// attacker->currentProcess, and the hitstop block, which reads currentProcess->high
+	// calls Actor::CalculateCurrentHitTargetForWeaponSwing(attacker) (reads attacker->currentProcess)
+	// and applies hitstop (reads attacker->currentProcess->high)
 }
 ```
 
-My function does from outside what those three lines do from inside.
-
-Install patches one build only: the released 2.0.6. It compares the DLL's build timestamp and leaves any other Precision alone. The function sits at `Precision.dll+5CA50`. The offset comes from Precision's PDB and means nothing in another build.
-
 ## Why the fix looks like this
-A hit whose attacker is gone can no longer be applied. Dropping it is the only correct outcome, and it is what Precision would do with the check in place. Every other hit runs unchanged.
+Once an attacker has unloaded or lost its `AIProcess`, no actor state remains to deal the hit or receive recoil and hitstop, so dropping the queued `PendingHit` at entry covers both unchecked `currentProcess` reads without altering live hits.
 
-The check sits in front of the whole function, so it covers both unchecked reads at once.
-
-The stub that holds the function's moved first bytes sits in memory I allocate close to Precision.dll. SKSE's trampoline lives next to the game's executable, too far away for a 32-bit jump.
+Because mods such as Redsand Particles 1.3.1 bundle their own compiled `Precision.dll` where `PendingHit::Run` sits at `Precision.dll+7D080` rather than stock 2.0.6's `+5CA50`, `Install` scans `Precision.dll`'s `.text` section for `PendingHit::Run`'s 38-byte prologue up to `sub rsp, 320h` and patches it only on a unique match (chaining if another plugin already hooked the entry, and allocating its trampoline page via `AllocNear` within 32-bit `rel32` reach of `Precision.dll` because SKSE's default trampoline sits near `SkyrimSE.exe`). On Skyrim VR, or on an unrecognized `Precision.dll` build, `Install` leaves the DLL untouched. If a future Precision build incorporates the upstream guard while keeping the same prologue, running the null check twice is harmless.
 
 ## What else I considered
-The right place for the check is Precision itself, and the three lines above are pull request #6 on its repository. I don't install my own build of Precision, though. I want fixes as separate DLLs and other people's mods as their authors shipped them. When a Precision release has the check, this fix is no longer needed.
+Fixing `PendingHit::Run` inside Precision itself is submitted upstream as Precision [pull request #6](https://github.com/ersh1/Precision/pull/6). Shipping the guard here avoids maintaining custom rebuilds of `Precision.dll` and Redsand Particles until an upstream release merges it.
 
-Guarding the game's function looks reasonable, since the first crash is inside the game. But Precision reads the AI process again right after that call returns. A guard in the game would only move the crash a few lines down.
+Guarding `Actor::CalculateCurrentHitTargetForWeaponSwing` in `SkyrimSE.exe` would stop `+070DB20` only for `PendingHit::Run` to fault a few lines later when its hitstop block reads `attacker->currentProcess->high`.
