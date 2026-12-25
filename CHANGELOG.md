@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.19.0
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
   the game checks its perks for damage, spells or prices.
 - New fix: Animation Event Lists (switch `AnimationEventLists`, on by default). Fixes a crash, freeze or corrupted save
