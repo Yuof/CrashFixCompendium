@@ -40,6 +40,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `PerkEntryLists` | A crash when an NPC loads or unloads during combat, spellcasting or trading. The game rebuilds the NPC's active perk list while still reading it |
 | `AnimationEventLists` | A crash, freeze, broken animation scripts or corrupted save when two scripts start listening to one actor's animations at once, such as after changing race or transforming |
 | `NoAudioDevice` | A crash at startup on a PC with no active sound output, such as unplugged speakers or headphones |
+| `CombatCacheRace` | A crash in combat while an archer or mage looks for a spot to shoot or cast from, or leaves combat during that search |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

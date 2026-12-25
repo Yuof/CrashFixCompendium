@@ -9,6 +9,8 @@
   already damaged.
 - New fix: No Audio Device (switch `NoAudioDevice`, on by default). Fixes a crash at startup on PCs with no active
   sound output, such as unplugged speakers or headphones.
+- New fix: Combat Cache Race (switch `CombatCacheRace`, on by default). Fixes a crash in combat while an archer or mage
+  looks for a spot to shoot or cast from, or leaves combat during that search.
 - Disabled Attacker: now also works with custom builds of Precision, including the one bundled with Redsand Particles.
 - Stale Item Rows: fixes a crash right after selling, dropping, unequipping or storing an item when a mod automatically
   unequips another item at the same time, such as worn arrows when a bow is sold.

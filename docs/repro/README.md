@@ -64,5 +64,6 @@ The helpers they use:
 | [perkreload.py](perkreload.py), [perk_walk.cpp](perk_walk.cpp) | PerkEntryLists |
 | [animation_lists.cpp](animation_lists.cpp) | AnimationEventLists |
 | [audio_swap.cpp](audio_swap.cpp) | NoAudioDevice |
+| [magefight.py](magefight.py), [combat_cache_hold.cpp](combat_cache_hold.cpp) | CombatCacheRace |
 
 The `.cpp` files are test plugins, or the part of one that matters. `animation_lists.cpp` is a standalone executable that maps `SkyrimSE.exe` and drives its registration functions directly. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
