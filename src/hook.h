@@ -135,6 +135,34 @@ inline std::uint8_t* AllocNear(std::uintptr_t a_near, std::size_t a_size)
 	return nullptr;
 }
 
+// A function in another plugin's DLL, found by the start of its code. 0 unless the DLL has this code exactly once.
+inline std::uintptr_t FindInDll(std::uintptr_t a_module, std::string_view a_code)
+{
+	const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(
+		a_module + reinterpret_cast<const IMAGE_DOS_HEADER*>(a_module)->e_lfanew);
+	const auto code = Bytes(a_module + nt->OptionalHeader.BaseOfCode, nt->OptionalHeader.SizeOfCode);
+	const auto at = code.find(a_code);
+	if (at == code.npos || code.find(a_code, at + 1) != code.npos) {
+		return 0;
+	}
+	return reinterpret_cast<std::uintptr_t>(code.data()) + at;
+}
+
+// HookEntry for a function in another plugin's DLL
+template <class F>
+std::string HookInDll(std::uintptr_t a_entry, std::string_view a_head, F a_detour, F& a_original)
+{
+	auto* mem = AllocNear(a_entry, HookSize(a_head));
+	if (!mem) {
+		return "no memory within a jump's reach";
+	}
+	auto why = HookEntry(a_entry, a_head, a_detour, a_original, mem);
+	if (!why.empty()) {
+		VirtualFree(mem, 0, MEM_RELEASE);
+	}
+	return why;
+}
+
 inline std::uintptr_t Slot(const REL::VariantID& a_vtable, std::size_t a_slot)
 {
 	return reinterpret_cast<const std::uintptr_t*>(a_vtable.address())[a_slot];

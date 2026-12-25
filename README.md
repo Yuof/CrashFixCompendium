@@ -1,9 +1,9 @@
 # Crash Fix Compendium
 
 SKSE plugin for Skyrim Special Edition (SE 1.5.97 and Anniversary Edition runtimes) and Skyrim VR 1.4.15: small fixes
-for rare crashes in one DLL, each with its own on/off switch. On VR, `DisabledAttacker`, `RaceMenuOverlayRoot`,
-`ShadowMapStackAlign` and `SmoothCamGameLoad` stay off: the first three patch the SE and AE builds of Precision,
-RaceMenu and Engine Fixes, and SmoothCam has no VR build.
+for rare crashes in one DLL, each with its own on/off switch. On VR, `DisabledAttacker`, `PrecisionTrailList`,
+`RaceMenuOverlayRoot`, `ShadowMapStackAlign` and `SmoothCamGameLoad` stay off: the first four patch the SE and AE builds
+of Precision, RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 
 | Key | Crash |
 |---|---|
@@ -41,6 +41,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `AnimationEventLists` | A crash, freeze, broken animation scripts or corrupted save when two scripts start listening to one actor's animations at once, such as after changing race or transforming |
 | `NoAudioDevice` | A crash at startup on a PC with no active sound output, such as unplugged speakers or headphones |
 | `CombatCacheRace` | A crash in combat while an archer or mage looks for a spot to shoot or cast from, or leaves combat during that search |
+| `PrecisionTrailList` | Precision 2.0.6 (including custom builds such as Redsand Particles): a crash in combat, or shortly afterward in unrelated code, when two NPCs swing at the same moment and append weapon trails to one list without a lock |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

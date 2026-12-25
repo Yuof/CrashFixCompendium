@@ -189,6 +189,21 @@ int main()
 		CHECK(mem != 0 && mem < user32 && user32 - mem < 0x7FFFFFFF);
 	}
 
+	{  // a function in another DLL is found if the DLL has its code exactly once, and hooked there
+		const auto dll = reinterpret_cast<std::uintptr_t>(Take(0x300));
+		reinterpret_cast<IMAGE_DOS_HEADER*>(dll)->e_lfanew = 0x40;
+		auto& header = reinterpret_cast<IMAGE_NT_HEADERS64*>(dll + 0x40)->OptionalHeader;
+		header.BaseOfCode = 0x200;
+		header.SizeOfCode = 0x100;
+		CHECK(FindInDll(dll, kCode) == 0);
+		std::memcpy(reinterpret_cast<void*>(dll + 0x210), kCode.data(), kCode.size());
+		CHECK(FindInDll(dll, kCode) == dll + 0x210);
+		std::memcpy(reinterpret_cast<void*>(dll + 0x240), kCode.data(), kCode.size());
+		CHECK(FindInDll(dll, kCode) == 0);
+		CHECK(HookInDll(dll + 0x210, kHead, &Ours, g_original).empty());
+		CHECK(Run(dll + 0x210, 1) == 105);
+	}
+
 	std::printf(g_failures ? "%d failed\n" : "ok\n", g_failures);
 	return g_failures ? 1 : 0;
 }

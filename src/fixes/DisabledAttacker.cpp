@@ -33,13 +33,6 @@ namespace DisabledAttacker
 
 		std::atomic<std::uint64_t> g_skipped{ 0 };
 
-		std::string_view Code(std::uintptr_t a_module)
-		{
-			const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(a_module);
-			const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(a_module + dos->e_lfanew);
-			return Bytes(a_module + nt->OptionalHeader.BaseOfCode, nt->OptionalHeader.SizeOfCode);
-		}
-
 		void RunThunk(PendingHit* a_hit)
 		{
 			const auto* attacker = a_hit->attacker.get();
@@ -64,22 +57,14 @@ namespace DisabledAttacker
 			return { Outcome::kNotNeeded, "Precision not installed" };
 		}
 
-		const auto code = Code(module);
-		const auto at = code.find(kRun);
-		if (at == code.npos || code.find(kRun, at + 1) != code.npos) {
+		const auto run = FindInDll(module, kRun);
+		if (!run) {
 			return { Outcome::kNotNeeded, "unrecognized PendingHit::Run prologue in Precision.dll" };
 		}
-
-		const auto target = reinterpret_cast<std::uintptr_t>(code.data()) + at;
-		auto*      mem = AllocNear(module, HookSize(kHead));
-		if (!mem) {
-			return { Outcome::kFailed, "no memory within jump reach of Precision.dll, nothing patched" };
-		}
-		if (const auto why = HookEntry(target, kHead, &RunThunk, g_run, mem); !why.empty()) {
-			VirtualFree(mem, 0, MEM_RELEASE);
+		if (const auto why = HookInDll(run, kHead, &RunThunk, g_run); !why.empty()) {
 			return { Outcome::kFailed, std::format("PendingHit::Run: {}, nothing patched", why) };
 		}
-		return { Outcome::kActive, std::format("wrapped PendingHit::Run at Precision.dll+{:X}", target - module) };
+		return { Outcome::kActive, std::format("wrapped PendingHit::Run at Precision.dll+{:X}", run - module) };
 	}
 
 	const bool kRegistered = Register({

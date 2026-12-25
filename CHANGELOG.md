@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- New fix: Precision Trail List (switch `PrecisionTrailList`, on by default). Fixes a crash in combat when two NPCs swing
+  their weapons at the same moment with Precision 2.0.6 (including custom builds such as Redsand Particles). The same bug can
+  also crash the game shortly afterward in unrelated code.
+
 ## 1.19.0
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
   the game checks its perks for damage, spells or prices.
