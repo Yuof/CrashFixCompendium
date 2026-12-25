@@ -62,5 +62,6 @@ The helpers they use:
 | [hostilenone.py](hostilenone.py) | IsHostileToActor |
 | [pathturn.py](pathturn.py), [path_turn_count.cpp](path_turn_count.cpp) | PathTurnHeading |
 | [perkreload.py](perkreload.py), [perk_walk.cpp](perk_walk.cpp) | PerkEntryLists |
+| [animation_lists.cpp](animation_lists.cpp) | AnimationEventLists |
 
-The `.cpp` files are test plugins, or the part of one that matters. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
+The `.cpp` files are test plugins, or the part of one that matters. `animation_lists.cpp` is a standalone executable that maps `SkyrimSE.exe` and drives its registration functions directly. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

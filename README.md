@@ -38,6 +38,7 @@ RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `IsHostileToActor` | A script calls `Actor.IsHostileToActor` with None, and the game passes the missing actor to its hostility check and dereferences it. Papyrus Tweaks NG includes the same fix, whereas its successor Open Papyrus does not |
 | `PathTurnHeading` | A freeze, or an NPC that turns toward a random side before walking. When a path starts and ends where the NPC stands, the turn setup reads an uninitialized direction from leftover stack memory |
 | `PerkEntryLists` | A crash when an NPC loads or unloads during combat, spellcasting or trading. The game rebuilds the NPC's active perk list while still reading it |
+| `AnimationEventLists` | A crash, freeze, broken animation scripts or corrupted save when two scripts start listening to one actor's animations at once, such as after changing race or transforming |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
