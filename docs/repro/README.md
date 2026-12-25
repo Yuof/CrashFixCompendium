@@ -51,7 +51,7 @@ The helpers they use:
 | [trapbody.py](trapbody.py), [trapbody_force.cdb](trapbody_force.cdb) | TrapBodyEntry |
 | [sandboxloc.py](sandboxloc.py), [zzTestSbF1.psc](zzTestSbF1.psc), [sandbox_hold.cpp](sandbox_hold.cpp) | SandboxLocation |
 | [unequipwalk.py](unequipwalk.py) | UnequipWalk |
-| [stalerows.py](stalerows.py), [stalerows_watch.cdb](stalerows_watch.cdb) | StaleItemRows |
+| [stalerows.py](stalerows.py), [stalerows_watch.cdb](stalerows_watch.cdb), [sellbow.py](sellbow.py), [listreuse.cpp](listreuse.cpp) | StaleItemRows |
 | [overlayswap.py](overlayswap.py) | RaceMenuOverlayRoot |
 | [detectionchurn.py](detectionchurn.py), [detectionfight.py](detectionfight.py), [detection_force.cpp](detection_force.cpp) | DetectionListener |
 | [txstapply.py](txstapply.py) | RaceMenuTextureSet |

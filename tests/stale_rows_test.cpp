@@ -37,6 +37,7 @@ int main()
 	using StaleRows::ForMessage;
 	using StaleRows::Key;
 	using StaleRows::LoopGuard;
+	using StaleRows::QueueStale;
 	using StaleRows::RowIsLive;
 	using StaleRows::TakeDroppedRow;
 
@@ -61,6 +62,15 @@ int main()
 	CHECK(g.MayAct(&menu1, keys(k1)));
 	CHECK(g.MayAct(&menu2, keys(k1)));
 	CHECK(g.MayAct(&menu1, keys(k2)));
+
+	int  sorted[3]{};
+	auto queue = lists();
+	CHECK(!QueueStale(queue, keys(k1)) && queue.empty());  // an empty queue rebuilds every row
+	queue = lists(&sorted[1]);
+	CHECK(!QueueStale(queue, keys()) && queue == lists(&sorted[1]));
+	CHECK(QueueStale(queue, keys(Key{ 7, &sorted[2] }, Key{ 7, &sorted[0] }, Key{ 8, &sorted[0] })));
+	CHECK(queue == lists(&sorted[0], &sorted[1], &sorted[2]));  // kept, sorted, each object once
+	CHECK(!QueueStale(queue, keys(Key{ 7, &sorted[2] })) && queue.size() == 3);
 
 	DroppedRows dropped{ { &objA, 2 } };
 	CHECK(TakeDroppedRow(dropped, &objA));

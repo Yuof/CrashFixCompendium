@@ -1,12 +1,15 @@
 // SkyrimSE.exe+017933D (`call [rax+0x08]`, AE 12329) or a call into the heap above SkyrimSE.exe+015502D (AE 11592) on
-// 1.6.1170, with Inventory3DManager and an item menu on the stack.
+// 1.6.1170, with Inventory3DManager and an item menu on the stack. SkyrimSE.exe+01792B8 (`test [r8+r9], dl`, AE 12329)
+// under an item menu's ProcessMessage after a sale.
 // Cause: rows in InventoryMenu, ContainerMenu, BarterMenu and GiftMenu copy the owner's InventoryEntryData and keep
 // its live ExtraDataList pointers. Menu actions mark the rows invalid before changing an inventory, whereas outside
 // changes (an unequip, a drop or RemoveAllItems) leave them live. When an unequip frees a list, hover previews, item
 // cards and transfers read or double-free that memory.
 // Fix: before each ProcessMessage and AdvanceMovie, compare each row's list pointers against its owner's current
 // inventory without dereferencing them. Stale rows trigger ItemList::Update, which marks the list invalid at once and
-// queues a refresh (or closes GiftMenu if its giver vanished).
+// queues a refresh (or closes GiftMenu if its giver vanished). When a partial refresh is already pending
+// (updatePending == true with a non-empty dirty queue), ProcessMessage appends any newly stale base forms to that
+// sorted dirty queue so they are rebuilt before the post-refresh best-item pass walks every row.
 // Barter vendor rows come from a temporary merchant merge and are skipped, while a dead actor's dropped-weapon rows
 // pass as long as ExtraDroppedItemList holds that object.
 
@@ -26,6 +29,12 @@ namespace StaleItemRows
 		StaleRows::LoopGuard                 g_guard;
 		std::unordered_set<const RE::IMenu*> g_stopped;  // menus the guard stopped, logged once each
 		std::atomic<std::uint64_t>           g_detections{ 0 };
+		std::atomic<std::uint64_t>           g_queued{ 0 };
+
+		auto& QueueOf(RE::InventoryMenu::RUNTIME_DATA& a_data) { return a_data.pendingUpdateObjects; }
+		auto& QueueOf(RE::ContainerMenu::RUNTIME_DATA& a_data) { return a_data.unk60; }
+		auto& QueueOf(RE::BarterMenu::RUNTIME_DATA& a_data) { return a_data.unk80; }
+		auto& QueueOf(RE::GiftMenu::RUNTIME_DATA& a_data) { return a_data.unk58; }
 
 		StaleRows::LiveLists LiveListsOf(RE::TESObjectREFR* a_owner)
 		{
@@ -70,9 +79,11 @@ namespace StaleItemRows
 			StaleRows::DroppedRows           dropped;
 		};
 
-		void Check(RE::IMenu* a_menu, RE::ItemList* a_list, std::string_view a_name)
+		// a_queue: the objects the menu's next refresh rebuilds, or null when the caller can't run a refresh
+		template <class Object>
+		void Check(RE::IMenu* a_menu, RE::ItemList* a_list, RE::BSTArray<Object*>* a_queue, std::string_view a_name)
 		{
-			if (!a_list || a_list->updatePending) {
+			if (!a_list || (a_list->updatePending && !a_queue)) {
 				return;
 			}
 			const bool isContainer = a_name == RE::ContainerMenu::MENU_NAME;
@@ -112,6 +123,18 @@ namespace StaleItemRows
 					std::ranges::find(stale, key) == stale.end()) {
 					stale.push_back(key);
 				}
+			}
+
+			if (a_queue && StaleRows::QueueStale(*a_queue, stale)) {
+				if (const auto n = ++g_queued; Milestone(n)) {
+					const auto* first = static_cast<const RE::TESBoundObject*>(stale[0].object);
+					logger::info("[StaleItemRows] stale rows in {} before a queued refresh: {} row(s), first {} ({:08X}), "
+								 "added to it ({} so far)"sv,
+						a_name, staleRows, first->GetName(), first->GetFormID(), n);
+				}
+			}
+			if (a_list->updatePending) {
+				return;
 			}
 
 			if (!g_guard.MayAct(a_menu, stale)) {
@@ -161,9 +184,10 @@ namespace StaleItemRows
 			static inline ProcessMessage_t originalProcess = nullptr;
 			static inline AdvanceMovie_t   originalAdvance = nullptr;
 
-			static void Run(RE::IMenu* a_menu)
+			static void Run(RE::IMenu* a_menu, bool a_mayRefresh)
 			{
-				Check(a_menu, static_cast<Menu*>(a_menu)->GetRuntimeData().itemList, Menu::MENU_NAME);
+				auto& data = static_cast<Menu*>(a_menu)->GetRuntimeData();
+				Check(a_menu, data.itemList, a_mayRefresh ? &QueueOf(data) : nullptr, Menu::MENU_NAME);
 			}
 
 			static RE::UI_MESSAGE_RESULTS ProcessMessage(RE::IMenu* a_menu, RE::UIMessage& a_message)
@@ -174,14 +198,14 @@ namespace StaleItemRows
 					g_stopped.erase(a_menu);
 				}
 				if (step.check) {
-					Run(a_menu);
+					Run(a_menu, true);
 				}
 				return originalProcess(a_menu, a_message);
 			}
 
 			static void AdvanceMovie(RE::IMenu* a_menu, float a_interval, std::uint32_t a_currentTime)
 			{
-				Run(a_menu);
+				Run(a_menu, false);
 				originalAdvance(a_menu, a_interval, a_currentTime);
 			}
 

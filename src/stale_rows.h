@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <unordered_map>
 #include <unordered_set>
@@ -88,6 +89,27 @@ namespace StaleRows
 
 		bool operator==(const Key&) const = default;
 	};
+
+	// A partial refresh rebuilds only the base forms in a_queue (an empty queue already triggers a full rebuild) and
+	// then evaluates every row. Appends any missing stale base forms and keeps a_queue address-sorted for binary search.
+	template <class Queue>
+	bool QueueStale(Queue& a_queue, std::span<const Key> a_stale)
+	{
+		if (a_queue.empty()) {
+			return false;
+		}
+		bool added = false;
+		for (const auto& key : a_stale) {
+			if (std::find(a_queue.begin(), a_queue.end(), key.object) == a_queue.end()) {
+				a_queue.push_back(static_cast<typename Queue::value_type>(const_cast<void*>(key.object)));
+				added = true;
+			}
+		}
+		if (added) {
+			std::sort(a_queue.begin(), a_queue.end(), std::less<>{});
+		}
+		return added;
+	}
 
 	// If the same (owner, object) comes back stale on the very next check after a refresh, the check does not match how
 	// the menu builds that row. Stop acting on that menu instance until it closes instead of refreshing every frame.

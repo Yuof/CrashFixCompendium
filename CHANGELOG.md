@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Stale Item Rows: fixes a crash right after selling, dropping, unequipping or storing an item when a mod automatically
+  unequips another item at the same time, such as worn arrows when a bow is sold.
+
 ## 1.18.0
 - New fix: SmoothCam Game Load (switch `SmoothCamGameLoad`, on by default). A crash, or a loading screen that never
   ends, with SmoothCam when the first save of a session loads. SmoothCam reads the crosshair's position from the HUD

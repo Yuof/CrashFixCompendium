@@ -5,6 +5,10 @@ Hovering an item in `ContainerMenu`, `InventoryMenu`, `BarterMenu` or `GiftMenu`
 - `SkyrimSE.exe+017933D`, `call [rax+0x08]`, in `ExtraDataList::GetExtraData` (12329)
 - an access violation executing a heap address, with `SkyrimSE.exe+015502D` in `ExtraDataList_CopyInventoryExtras` (11592) next on the stack
 
+The same freed pointer can also be read by the menu's own refresh, for example right after a sale. That crash has no `Inventory3DManager` on the stack:
+
+- `SkyrimSE.exe+01792B8`, `test [r8+r9], dl`, in `ExtraDataList::GetExtraData` (12329), called from `InventoryEntryData::GetValue` (15995) under `BarterMenu::ProcessMessage` (50945)
+
 Each menu marks its row list invalid before handling an action of its own, then rebuilds the rows on the next UI pass. Inventory changes from outside the menu, such as Papyrus or console `UnequipItem`, `DropObject` and `RemoveAllItems`, skip that flag. If an outside unequip or removal frees an item's `ExtraDataList` while the menu is open, the row keeps a dangling pointer. Taking or transferring that row can also pass the freed pointer to `InventoryChanges::RemoveItem`, which frees the block a second time and corrupts the heap.
 
 ## How to reproduce it
@@ -16,8 +20,10 @@ Step 3 frees the necklace's `ExtraDataList` while the open `ContainerMenu` row k
 
 Attaching [repro/stalerows_watch.cdb](repro/stalerows_watch.cdb) makes the check deterministic without waiting for heap reuse: it logs the `ExtraDataList` pointer (`R8`) passed to `LoadInventoryItem` on every hover. Without the fix, hovering the necklace passes the freed pointer on every cycle. With the fix, `CrashFixCompendium.log` logs `[StaleItemRows] stale rows in ContainerMenu: 1 row(s), first Silver Necklace (0009171B) of FF001837, refreshed (1 so far)` (at 1, 10, 100 and so on), and the rebuilt row passes `0` instead of the freed pointer. Script: [repro/stalerows.py](repro/stalerows.py).
 
+The refresh crash requires an unequip to land between a player menu action and the refresh message that action queued. Unequip Quiver NG 1.3.1 reproduces that sequence: selling, dropping, unequipping or storing an equipped bow fires an unequip event from which a delayed SKSE task unequips the worn arrows after `updatePending` is already set. The partial refresh rebuilds only the bow's row and then reads the arrows' freed `ExtraDataList`, faulting once that `0x20`-byte block is reused. Installing the diagnostic plugin [repro/listreuse.cpp](repro/listreuse.cpp) overwrites each freed `ExtraDataList` with the `InventoryUpdateData` layout seen in the crash log: selling an equipped bow then crashes at `SkyrimSE.exe+01792B8` on the first sale every time without the update, and never with it. Script: [repro/sellbow.py](repro/sellbow.py).
+
 ## Where I met it
-From a crash log while looting a corpse after a mod's script unequipped a lock-equipped accessory with `ContainerMenu` open (`+015502D` on the stack). Reproducing the unequip on a corpse wearing a Gold Ring hit the cached-mesh path at `SkyrimSE.exe+017933D` (`RAX = 2`).
+First from a crash log while looting a corpse after a mod script unequipped a lock-equipped accessory with `ContainerMenu` open (`+015502D` on the stack), and on a corpse wearing a Gold Ring on the cached-mesh path at `SkyrimSE.exe+017933D` (`RAX = 2`). A player later reported the `SkyrimSE.exe+01792B8` variant on the mod page after selling an item to a blacksmith, with an arrow row's freed `ExtraDataList` already reused by an `InventoryUpdateData` message.
 
 ## Why it crashes
 When an item menu builds its rows, `InventoryChanges::GetInventoryItemAt` allocates a fresh `InventoryEntryData` copy per row. That copy has its own linked-list nodes for `extraLists` (`+0x8`), but inside those nodes it stores the owner's live `ExtraDataList` pointers.
@@ -27,6 +33,8 @@ Inside the menu, every player action (equip, drop, take, transfer) ends in `Item
 Changes from outside the menu do not set `updatePending`. Papyrus and console `UnequipItem` and `DropObject` post an object-specific `kInventoryUpdate` message that appends the base form to the menu's dirty list and leaves `updatePending` at `0`. `RemoveAllItems` posts no UI message at all. Until a menu action sets `updatePending`, the menu keeps reading the old rows.
 
 Every unequip calls `InventoryChanges_UnwearAndRestackList`. After `SetWorn(false)` removes the worn extra data, any `ExtraDataList` with no `BSExtraData` entries left is unlinked and freed (or merged into a matching stack and freed). An item equipped with `abPreventRemoval` carries only `ExtraWorn` and `ExtraCannotWear`, so unequipping it frees its `ExtraDataList` immediately while the open row still points to that `0x20`-byte block.
+
+A pending partial refresh does not protect rows freed after the action was queued either. Committing a refresh rebuilds only the base forms listed in `queuedForms` (or every row when `queuedForms` is empty), clears `updatePending`, and immediately walks all remaining rows to tag the best gear and ammunition via `InventoryEntryData::GetValue`. Any unqueued row whose `ExtraDataList` was freed before the commit is dereferenced during that best-item pass. In the reported `BarterMenu` crash, an `InventoryUpdateData` allocation had already reused the freed `0x20`-byte block, causing `GetExtraData` to read the message's owner handle (`0x100000`) as its presence-bitmask pointer.
 
 Hovering that row passes the dangling `ExtraDataList` pointer to `Inventory3DManager::LoadInventoryItem`. On an uncached mesh, `ExtraDataList_CopyInventoryExtras` walks `list->data` (`+0x8`) and calls each node's `GetType` (`vtable + 0x8`). On a cached mesh, `ExtraDataList::GetExtraData` walks the same chain and calls `vtable + 0x8` at `SkyrimSE.exe+017933D`. Once another allocation reuses the freed block, `list->data` points into unrelated heap data and that virtual call jumps to an invalid address.
 
@@ -101,13 +109,20 @@ inline bool RowIsLive(const void* a_object, std::span<const void* const> a_rowLi
     });
 }
 
-void Check(RE::IMenu* a_menu, RE::ItemList* a_list, std::string_view a_name)
+// a_queue: the menu's dirty list, or null from AdvanceMovie, which can't run a refresh
+void Check(RE::IMenu* a_menu, RE::ItemList* a_list, RE::BSTArray<Object*>* a_queue, std::string_view a_name)
 {
-    if (!a_list || a_list->updatePending) {
+    if (!a_list || (a_list->updatePending && !a_queue)) {
         return;
     }
     ...                                                          // collect stale (owner, object) keys via RowIsLive
                                                                  // (skip Barter vendor rows, allow dead actors' dropped weapons)
+    if (a_queue) {
+        StaleRows::QueueStale(*a_queue, stale);                  // adds the missing base forms unless the list is empty
+    }
+    if (a_list->updatePending) {
+        return;
+    }
     if (!g_guard.MayAct(a_menu, stale) || stale.empty()) {
         return;
     }
@@ -132,6 +147,8 @@ void Check(RE::IMenu* a_menu, RE::ItemList* a_list, std::string_view a_name)
 When `Check` finds stale rows, it uses the menu's own two-step refresh: queue each stale base form with `SendInventoryUpdateMessage(owner, object)`, then commit with `ItemList::Update(owner)`. `Update` sets `updatePending` right away, so hover previews and transfers read no rows for the rest of the frame, and the next UI message pass drops and rebuilds those rows.
 
 Both `ProcessMessage` and `AdvanceMovie` run `Check`. `AdvanceMovie` catches frees from console commands and Papyrus VM jobs before Scaleform runs hover and transfer callbacks in that frame. `ProcessMessage` catches frees from end-of-frame SKSE tasks before native message handlers like `ContainerMenu`'s Take All run on the next frame.
+
+Before `ProcessMessage`, `Check` also runs while `updatePending` is set because the incoming message can be the refresh commit or a sort-column click, both of which walk every row. Appending any newly stale base forms into `queuedForms` (and re-sorting by pointer address for the engine's binary search, while leaving an empty full-rebuild queue untouched) forces the partial refresh to rebuild those rows before the best-item scan runs. Clearing `queuedForms` to force a full rebuild would be shorter, except an incoming object-specific `kInventoryUpdate` message would immediately push its own single form into the emptied array and turn the full rebuild back into a one-item rebuild, dropping the previously queued forms.
 
 Three menus have cases of their own:
 
