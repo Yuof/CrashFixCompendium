@@ -15,6 +15,8 @@ The helpers they use:
 | `g.until(what, test, timeout, every)` | poll `test` until it is true, fail the run after `timeout` seconds |
 | `g.running()` | whether SkyrimSE.exe still runs |
 | `g.scene()` | the player's cell, worldspace and position |
+| `g.menus()` | the names of the open menus |
+| `g.health()` | devbench's status, which holds the game's frame counter and arrives even while the main thread is stuck |
 | `skse_log_since_save()` | the lines skse64.log got since the step's save |
 | `g.tool("input", ...)`, `g.tool("menu", ...)`, `g.tool("gfx", ...)` | press a key, open a menu, read or call into a menu's Flash movie |
 | `g.wait_hours(h)` | the wait menu, `h` hours |
@@ -66,5 +68,6 @@ The helpers they use:
 | [audio_swap.cpp](audio_swap.cpp) | NoAudioDevice |
 | [magefight.py](magefight.py), [combat_cache_hold.cpp](combat_cache_hold.cpp) | CombatCacheRace |
 | [trailfight.py](trailfight.py), [trail_hold.cpp](trail_hold.cpp), [trail_list.cpp](trail_list.cpp) | PrecisionTrailList |
+| [promote_meeting.py](promote_meeting.py), [promote_meeting.cpp](promote_meeting.cpp), [promote_freeze.cpp](promote_freeze.cpp) | PromoteFreeze |
 
-The `.cpp` files are test plugins, or the part of one that matters. `animation_lists.cpp` is a standalone executable that maps `SkyrimSE.exe` and drives its registration functions directly, and `trail_list.cpp` does the same with `Precision.dll` and its trail list. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.
+The `.cpp` files are test plugins, or the part of one that matters. `animation_lists.cpp` and `promote_freeze.cpp` are standalone executables that map `SkyrimSE.exe` and drive its functions directly, and `trail_list.cpp` does the same with `Precision.dll` and its trail list. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

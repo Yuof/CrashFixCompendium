@@ -42,6 +42,7 @@ of Precision, RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `NoAudioDevice` | A crash at startup on a PC with no active sound output, such as unplugged speakers or headphones |
 | `CombatCacheRace` | A crash in combat while an archer or mage looks for a spot to shoot or cast from, or leaves combat during that search |
 | `PrecisionTrailList` | Precision 2.0.6 (including custom builds such as Redsand Particles): a crash in combat, or shortly afterward in unrelated code, when two NPCs swing at the same moment and append weapon trails to one list without a lock |
+| `PromoteFreeze` | A freeze while travelling when an unloading NPC with a raised or commanded creature overlaps background loading of NPCs in a nearby location. Two threads acquire the reference-promotion and process-level locks in opposite orders |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be
