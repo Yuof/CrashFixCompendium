@@ -44,6 +44,7 @@ of Precision, RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `PrecisionTrailList` | Precision 2.0.6 (including custom builds such as Redsand Particles): a crash in combat, or shortly afterward in unrelated code, when two NPCs swing at the same moment and append weapon trails to one list without a lock |
 | `PromoteFreeze` | A freeze while travelling when an unloading NPC with a raised or commanded creature overlaps background loading of NPCs in a nearby location. Two threads acquire the reference-promotion and process-level locks in opposite orders |
 | `LodSwapWait` | A black-screen freeze with no crash log after confirming fast travel on the world map, especially at higher Distant Object Detail settings. The map exit loop waits forever for an object LOD file that does not exist |
+| `EffectListLock` | A crash during magic or shout combat, often with no crash log, when multiple hits or background loads modify a target's unlocked active-effect list concurrently or hit visuals finish as an effect ends |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

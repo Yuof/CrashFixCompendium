@@ -70,5 +70,6 @@ The helpers they use:
 | [trailfight.py](trailfight.py), [trail_hold.cpp](trail_hold.cpp), [trail_list.cpp](trail_list.cpp) | PrecisionTrailList |
 | [promote_meeting.py](promote_meeting.py), [promote_meeting.cpp](promote_meeting.cpp), [promote_freeze.cpp](promote_freeze.cpp) | PromoteFreeze |
 | [lodswap.py](lodswap.py) | LodSwapWait |
+| [effectlistvolley.py](effectlistvolley.py) | EffectListLock |
 
 The `.cpp` files are test plugins, or the part of one that matters. `animation_lists.cpp` and `promote_freeze.cpp` are standalone executables that map `SkyrimSE.exe` and drive its functions directly, and `trail_list.cpp` does the same with `Precision.dll` and its trail list. The `.cdb` files are scripts for the Windows debugger (cdb / WinDbg) attached to the game.

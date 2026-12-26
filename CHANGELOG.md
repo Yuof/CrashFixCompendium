@@ -8,6 +8,9 @@
   with a raised or commanded creature overlaps background loading of NPCs in a nearby location.
 - New fix: LOD Swap Wait (switch `LodSwapWait`, on by default). Fixes a black-screen freeze with no crash log after
   confirming fast travel on the world map, especially at higher Distant Object Detail settings or with generated object LOD.
+- New fix: Effect List Lock (switch `EffectListLock`, on by default). Fixes crashes during magic or shout combat (often with
+  no crash log, or attributed to Scrambled Bugs or Bug Fixes SSE) when multiple projectiles hit the same target at once, an
+  actor's active effects change during loading or updates, or hit visuals finish as an effect ends.
 
 ## 1.19.0
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
