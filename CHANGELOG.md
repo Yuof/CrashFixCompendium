@@ -6,6 +6,8 @@
   also crash the game shortly afterward in unrelated code.
 - New fix: Promote Freeze (switch `PromoteFreeze`, on by default). Fixes a freeze while travelling when an unloading NPC
   with a raised or commanded creature overlaps background loading of NPCs in a nearby location.
+- New fix: LOD Swap Wait (switch `LodSwapWait`, on by default). Fixes a black-screen freeze with no crash log after
+  confirming fast travel on the world map, especially at higher Distant Object Detail settings or with generated object LOD.
 
 ## 1.19.0
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
