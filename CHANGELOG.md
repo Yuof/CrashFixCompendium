@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.20.0
 - New fix: Precision Trail List (switch `PrecisionTrailList`, on by default). Fixes a crash in combat when two NPCs swing
   their weapons at the same moment with Precision 2.0.6 (including custom builds such as Redsand Particles). The same bug can
   also crash the game shortly afterward in unrelated code.
