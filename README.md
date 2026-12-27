@@ -46,6 +46,7 @@ of Precision, RaceMenu and Engine Fixes, and SmoothCam has no VR build.
 | `LodSwapWait` | A black-screen freeze with no crash log after confirming fast travel on the world map, especially at higher Distant Object Detail settings. The map exit loop waits forever for an object LOD file that does not exist |
 | `EffectListLock` | A crash during magic or shout combat, often with no crash log, when multiple hits or background loads modify a target's unlocked active-effect list concurrently or hit visuals finish as an effect ends |
 | `BindingDirection` | A crash in combat with BFCO when two NPCs start an attack at the same moment. Resolving a shared animation binding temporarily resets its direction flag while another actor's thread reads it |
+| `RemoveWornItem` | A crash or freeze when a script removes an equipped bound weapon that carries extra data such as tempering or poison. Unequipping the bound weapon already removes it and frees its extra data, and the outer removal frees that data a second time |
 
 `AudioFormatScan` (off by default, in the INIs' `[Reports]` section) is not a fix: it lists every sound file in Data,
 loose and in uncompressed .bsa archives, that the game won't play, so the file behind an `AudioFormat` line can be

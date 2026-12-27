@@ -13,6 +13,8 @@
   actor's active effects change during loading or updates, or hit visuals finish as an effect ends.
 - New fix: Binding Direction (switch `BindingDirection`, on by default). Fixes a crash in combat with BFCO when two NPCs
   start an attack at the same moment.
+- New fix: Remove Worn Item (switch `RemoveWornItem`, on by default). Fixes a crash or freeze when a script removes an
+  equipped bound weapon that carries extra data such as tempering or poison.
 
 ## 1.19.0
 - New fix: Perk Entry Lists (switch `PerkEntryLists`, on by default). Fixes a crash when an NPC loads or unloads while
